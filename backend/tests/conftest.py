@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for the OntoSphere backend test suite."""
+"""Shared pytest fixtures for the OntoDraft backend test suite."""
 
 from __future__ import annotations
 
@@ -11,9 +11,11 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.models.base import Base
+from app.models.user import User
 from app.database import get_db
 from app.main import app
 from app.services.graph_service import GraphData, GraphEdge, GraphNode
@@ -35,7 +37,19 @@ def event_loop():
 # ---------------------------------------------------------------------------
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
-engine = create_async_engine(TEST_DATABASE_URL, echo=False)
+# The models name PostgreSQL's "public" schema, which SQLite does not have.
+engine = create_async_engine(
+    TEST_DATABASE_URL,
+    echo=False,
+    execution_options={"schema_translate_map": {"public": None}},
+)
+
+@event.listens_for(engine.sync_engine, "connect")
+def _add_gen_random_uuid(dbapi_connection, _record):
+    """The ids default to PostgreSQL's gen_random_uuid(), which SQLite does not have."""
+    dbapi_connection.create_function("gen_random_uuid", 0, lambda: uuid.uuid4().hex)
+
+
 TestSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
@@ -65,6 +79,12 @@ async def async_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, 
 
     async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
         yield db_session
+
+    # The API files every ontology under the default user, which startup creates.
+    db_session.add(
+        User(email=User.DEFAULT_EMAIL, display_name=User.DEFAULT_DISPLAY_NAME)
+    )
+    await db_session.commit()
 
     app.dependency_overrides[get_db] = _override_get_db
 

@@ -45,8 +45,7 @@ async def create_ontology(
         user_id=user_id,
         name=data.name,
         description=getattr(data, "description", None) or "",
-        namespace_uri=getattr(data, "namespace_uri", None)
-        or f"http://ontosphere.io/ontologies/{data.name.lower().replace(' ', '_')}#",
+        namespace_uri=data.namespace_uri,
         status="draft",
     )
     session.add(ontology)

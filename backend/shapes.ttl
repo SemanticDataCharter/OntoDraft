@@ -3,10 +3,10 @@
 @prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
-@prefix onto:  <http://ontosphere.io/shapes#> .
+@prefix onto:  <urn:ontodraft:shapes:> .
 
 # ==========================================================================
-# Base SHACL shapes for OntoSphere ontology validation
+# Base SHACL shapes for OntoDraft ontology validation
 # ==========================================================================
 
 # --------------------------------------------------------------------------
@@ -101,6 +101,21 @@ onto:NoOrphanClassShape
         [
             sh:property [
                 sh:path [ sh:inversePath rdfs:range ] ;
+                sh:minCount 1 ;
+            ]
+        ]
+        # Is a member of a union used as the domain or range of some property
+        [
+            sh:property [
+                sh:path (
+                    [ sh:inversePath rdf:first ]
+                    [ sh:zeroOrMorePath [ sh:inversePath rdf:rest ] ]
+                    [ sh:inversePath owl:unionOf ]
+                    [ sh:alternativePath (
+                        [ sh:inversePath rdfs:domain ]
+                        [ sh:inversePath rdfs:range ]
+                    ) ]
+                ) ;
                 sh:minCount 1 ;
             ]
         ]

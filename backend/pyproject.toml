@@ -1,7 +1,7 @@
 [project]
-name = "ontosphere"
-version = "0.2.0"
-description = "OntoSphere - Generate ontologies from documents using LLMs"
+name = "ontodraft"
+version = "0.5.0"
+description = "OntoDraft - Generate ontologies from documents using LLMs"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"

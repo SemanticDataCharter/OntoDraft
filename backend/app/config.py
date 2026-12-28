@@ -1,8 +1,8 @@
 """Application configuration via environment variables.
 
 Uses pydantic-settings for validated, typed configuration. LLM-related fields
-can be set via ``ONTOSPHERE_``-prefixed environment variables (e.g.
-``ONTOSPHERE_LLM_API_KEY``) while all other fields use their exact field names
+can be set via ``ONTODRAFT_``-prefixed environment variables (e.g.
+``ONTODRAFT_LLM_API_KEY``) while all other fields use their exact field names
 (no prefix).
 """
 
@@ -20,7 +20,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Full application settings.
 
-    LLM fields accept both ``ONTOSPHERE_``-prefixed and unprefixed env vars
+    LLM fields accept both ``ONTODRAFT_``-prefixed and unprefixed env vars
     (prefixed takes precedence).  All other fields use their plain names.
     """
 
@@ -31,40 +31,40 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # -- LLM (accept ONTOSPHERE_-prefixed env vars) --
+    # -- LLM (accept ONTODRAFT_-prefixed env vars) --
     LLM_API_BASE: str = Field(
         default="https://api.openai.com/v1",
-        validation_alias=AliasChoices("ONTOSPHERE_LLM_API_BASE", "LLM_API_BASE"),
+        validation_alias=AliasChoices("ONTODRAFT_LLM_API_BASE", "LLM_API_BASE"),
     )
     LLM_API_KEY: str = Field(
         default="",
-        validation_alias=AliasChoices("ONTOSPHERE_LLM_API_KEY", "LLM_API_KEY"),
+        validation_alias=AliasChoices("ONTODRAFT_LLM_API_KEY", "LLM_API_KEY"),
     )
     LLM_MODEL: str = Field(
         default="gpt-4o",
-        validation_alias=AliasChoices("ONTOSPHERE_LLM_MODEL", "LLM_MODEL"),
+        validation_alias=AliasChoices("ONTODRAFT_LLM_MODEL", "LLM_MODEL"),
     )
     LLM_PROVIDER: str = Field(
         default="openai",
         description="openai | azure | anthropic",
-        validation_alias=AliasChoices("ONTOSPHERE_LLM_PROVIDER", "LLM_PROVIDER"),
+        validation_alias=AliasChoices("ONTODRAFT_LLM_PROVIDER", "LLM_PROVIDER"),
     )
     LLM_API_VERSION: str = Field(
         default="2024-10-21",
         validation_alias=AliasChoices(
-            "ONTOSPHERE_LLM_API_VERSION", "LLM_API_VERSION"
+            "ONTODRAFT_LLM_API_VERSION", "LLM_API_VERSION"
         ),
     )
     LLM_MAX_TOKENS: int = Field(
         default=16384,
         validation_alias=AliasChoices(
-            "ONTOSPHERE_LLM_MAX_TOKENS", "LLM_MAX_TOKENS"
+            "ONTODRAFT_LLM_MAX_TOKENS", "LLM_MAX_TOKENS"
         ),
     )
 
     # -- Database --
     DATABASE_URL: str = (
-        "postgresql+asyncpg://ontosphere:ontosphere@localhost:5432/ontosphere"
+        "postgresql+asyncpg://ontodraft:ontodraft@localhost:5432/ontodraft"
     )
 
     # -- Redis / Celery --
@@ -92,7 +92,7 @@ class Settings(BaseSettings):
     # -- Auto table creation --
     AUTO_CREATE_TABLES: bool = Field(
         default=True,
-        validation_alias=AliasChoices("ONTOSPHERE_AUTO_CREATE_TABLES", "AUTO_CREATE_TABLES"),
+        validation_alias=AliasChoices("ONTODRAFT_AUTO_CREATE_TABLES", "AUTO_CREATE_TABLES"),
     )
 
     # -- Uploads --

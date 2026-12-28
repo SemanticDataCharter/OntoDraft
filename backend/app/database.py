@@ -65,7 +65,7 @@ _AGE_SEARCH_PATH = "SET search_path = ag_catalog, '$user', public;"
 
 
 async def init_db() -> None:
-    """Create the AGE extension and the default ontosphere graph.
+    """Create the AGE extension and the default ontodraft graph.
 
     Safe to call multiple times – uses ``IF NOT EXISTS`` guards.
     """
@@ -78,12 +78,12 @@ async def init_db() -> None:
         # Create default graph
         try:
             await conn.execute(
-                text("SELECT create_graph('ontosphere');")
+                text("SELECT create_graph('ontodraft');")
             )
-            logger.info("Created AGE graph 'ontosphere'.")
+            logger.info("Created AGE graph 'ontodraft'.")
         except Exception:
             # Graph already exists – that's fine.
-            logger.debug("AGE graph 'ontosphere' already exists.")
+            logger.debug("AGE graph 'ontodraft' already exists.")
 
     logger.info("Database initialisation complete.")
 

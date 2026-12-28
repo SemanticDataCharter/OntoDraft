@@ -1,25 +1,26 @@
-# OntoSphere
+# OntoDraft
 
-**Turn documents into navigable knowledge graphs.**
+**Draft an ontology from your documents, then finish it in a graph editor.**
 
-OntoSphere is an open-source tool that extracts structured ontologies from unstructured documents using LLMs. Upload a PDF, and it identifies classes, properties, and relationships -- then assembles them into an OWL/RDF knowledge graph you can explore, visually edit, and export. Built for anyone working with agentic systems, semantic layers, GraphRAG pipelines, or domain-specific ontologies.
+OntoDraft is an open-source ontology generator and editor. Give it PDF, Word, text or Markdown files, and a large language model you choose proposes classes, properties and relationships. You correct the draft on a graph canvas and export standard OWL as Turtle, RDF/XML or JSON-LD.
 
-![OntoSphere editor with graph visualization](docs/screenshots/editor-graph.png)
+The draft is a starting point. A person who knows the subject should review every term before anyone relies on it.
+
+![The editor with an ontology shown as a graph](docs/screenshots/editor-graph.png)
+
+*Screenshots were taken in OntoSphere 0.4.0, so they show the earlier name.*
+
+> **Fork of OntoSphere.** OntoDraft continues [OntoSphere](https://github.com/boricles/ontosphere), created by [Boris Villazón-Terrazas, PhD](https://www.linkedin.com/in/boris-villazon-terrazas-phd/) ([@boricles](https://github.com/boricles)), with Boris's agreement. Thank you, Boris. See [NOTICE](NOTICE) and the [CHANGELOG](CHANGELOG.md) for what changed.
+
+> **Run it on your own machine.** OntoDraft has no sign-in, so Docker Compose makes it reachable from your machine only. The text of your documents goes to the language model provider you configure.
 
 ---
-
-## What's New in v0.4.0
-
-- **Semantic diff between versions** -- compare any two ontology versions side-by-side; see added, removed, and modified classes and relationships with colored indicators
-- **Compatibility checks** -- automatic detection of breaking changes: orphaned edges, broken hierarchies, relationship type mutations, high-impact removals, and domain/range violations
-- **Version comparison UI** -- select two versions via checkboxes in Version History and click Compare
-- **Flexible relationship types** -- any custom relationship type is now accepted; fixed RELATED_TO/RELATES_TO mismatch and added DISJOINT_WITH support across import/export/diff/rollback
 
 ## Features
 
 ### Document-to-Ontology Pipeline
 
-Upload a PDF and let LLMs (Azure OpenAI, OpenAI, or Anthropic) extract entities, properties, and relationships with full provenance tracking. Processing runs asynchronously via Celery workers with real-time progress updates over WebSocket.
+Upload PDF, Word, text or Markdown files and let LLMs (Azure OpenAI, OpenAI, or Anthropic) extract entities, properties, and relationships with full provenance tracking. Processing runs asynchronously via Celery workers with real-time progress updates over WebSocket.
 
 ### Visual Graph Editing
 
@@ -69,6 +70,14 @@ Validate generated ontologies against SHACL shape constraints. Violations are su
 
 ---
 
+## Choose your namespace first
+
+Every term in your ontology gets an address (an IRI) that starts with the namespace you enter when you create it. Use a domain you control, such as `https://data.your-domain.org/pumps#`. `example.org` is fine for a trial, but not for an ontology you will share: nobody can publish there, and other people's drafts use the same addresses.
+
+## Use your ontology in SDCStudio
+
+The Turtle file works in any tool that reads OWL. One use is [SDCStudio](https://sdcstudio.axius-sdc.com), which builds data models that link to the terms in your ontology. See [Upload your ontology to SDCStudio](docs/upload-to-sdcstudio.md).
+
 ## Quick Start
 
 ### Prerequisites
@@ -83,15 +92,15 @@ Validate generated ontologies against SHACL shape constraints. Violations are su
 
 ```bash
 # Clone the repository
-git clone https://github.com/boricles/ontosphere.git
-cd ontosphere
+git clone https://github.com/SemanticDataCharter/OntoDraft.git
+cd OntoDraft
 
 # Create your environment file
 cp .env.example .env
 
 # Edit .env and set your LLM API key:
-#   ONTOSPHERE_LLM_API_KEY=your-actual-key
-#   ONTOSPHERE_LLM_API_BASE=https://YOUR-RESOURCE.openai.azure.com
+#   ONTODRAFT_LLM_API_KEY=your-actual-key
+#   ONTODRAFT_LLM_API_BASE=https://YOUR-RESOURCE.openai.azure.com
 
 # Start all services
 docker compose up --build -d
@@ -160,10 +169,10 @@ All configuration is via environment variables. Copy `.env.example` to `.env` an
 
 | Variable                       | Default       | Description                            |
 |--------------------------------|---------------|----------------------------------------|
-| `ONTOSPHERE_LLM_PROVIDER`     | `azure`       | `openai`, `azure`, or `anthropic`      |
-| `ONTOSPHERE_LLM_API_BASE`     | --            | Base URL for the LLM API               |
-| `ONTOSPHERE_LLM_API_KEY`      | --            | API key for the LLM provider           |
-| `ONTOSPHERE_LLM_MODEL`        | `gpt-4o`      | Model / deployment name                |
+| `ONTODRAFT_LLM_PROVIDER`     | `azure`       | `openai`, `azure`, or `anthropic`      |
+| `ONTODRAFT_LLM_API_BASE`     | --            | Base URL for the LLM API               |
+| `ONTODRAFT_LLM_API_KEY`      | --            | API key for the LLM provider           |
+| `ONTODRAFT_LLM_MODEL`        | `gpt-4o`      | Model / deployment name                |
 | `DATABASE_URL`                 | (see .env)    | Async SQLAlchemy connection string     |
 | `REDIS_URL`                    | `redis://redis:6379/0` | Redis for Celery and pub/sub  |
 | `CORS_ORIGINS`                 | `localhost:*` | Allowed CORS origins                   |
@@ -211,7 +220,7 @@ cd backend && pytest -v
 
 ## Roadmap
 
-- [x] Document upload and text extraction (PDF)
+- [x] Document upload and text extraction (PDF, Word, text, Markdown)
 - [x] LLM-based entity/property extraction with provenance
 - [x] Automatic ontology assembly
 - [x] Apache AGE graph storage
@@ -231,6 +240,8 @@ cd backend && pytest -v
 - [x] Compatibility checks for breaking changes (schema-registry style)
 - [ ] SHACL violation visualization in graph editor
 - [ ] Dry-run replay of agent tasks against ontology changes
+- [ ] MCP server
+- [ ] Provenance in the export
 - [ ] SPARQL query endpoint
 - [ ] Collaborative editing
 - [ ] Authentication and authorization (OAuth 2.0 / OIDC)
@@ -247,8 +258,4 @@ Contributions are welcome. Please:
 
 ## License
 
-This project is licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) for the full text.
-
----
-
-Built by [Boris Villazon-Terrazas, PhD](https://www.linkedin.com/in/boris-villazon-terrazas-phd/) ([@boricles](https://github.com/boricles)).
+[Apache License 2.0](LICENSE), as for OntoSphere. Keep the [NOTICE](NOTICE) file with any copy you distribute.

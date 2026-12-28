@@ -1,4 +1,4 @@
-"""OntoSphere Pydantic schemas – re-exported for convenience."""
+"""OntoDraft Pydantic schemas – re-exported for convenience."""
 
 from app.schemas.common import PaginatedResponse, StatusResponse, TaskStatus
 from app.schemas.graph import (

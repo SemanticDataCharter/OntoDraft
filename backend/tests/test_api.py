@@ -1,4 +1,4 @@
-"""Integration tests for the OntoSphere REST API."""
+"""Integration tests for the OntoDraft REST API."""
 
 from __future__ import annotations
 

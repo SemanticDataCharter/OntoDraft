@@ -34,7 +34,7 @@ export default function AddClassDialog({
   onOpenChange,
   onSubmit,
   isPending,
-  namespaceUri = "http://example.org/",
+  namespaceUri = "",
 }: AddClassDialogProps) {
   const [uri, setUri] = useState("");
   const [label, setLabel] = useState("");
@@ -83,7 +83,7 @@ export default function AddClassDialog({
                 setLabel(newLabel);
                 if (!uriTouched) {
                   const slug = slugify(newLabel);
-                  setUri(slug ? `${namespaceUri}${slug}` : "");
+                  setUri(slug && namespaceUri ? `${namespaceUri}${slug}` : "");
                 }
               }}
               className="mt-1"

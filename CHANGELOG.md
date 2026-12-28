@@ -5,13 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.5.0] - Unreleased
+
+The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricles/ontosphere) 0.4.0 by Boris Villazón-Terrazas. Entries for 0.4.0 and earlier are OntoSphere's.
+
+### Changed
+
+- Renamed from OntoSphere to OntoDraft: packages, user interface, database, queue and default graph. Environment variables start with `ONTODRAFT_` in place of `ONTOSPHERE_`. An OntoSphere database is not picked up; export its ontologies and import them.
+- You now choose the namespace. The wizard no longer fills one in, and the API requires a full `http://` or `https://` address. `#` is added when it ends in neither `#` nor `/`. The wizard warns about `example.org`, `.com` and `.net`.
+- Docker Compose publishes its ports on this machine only (`127.0.0.1`), because OntoDraft has no sign-in.
+
+### Added
+
+- Guide: [Upload your ontology to SDCStudio](docs/upload-to-sdcstudio.md).
 
 ### Fixed
 
 - OWL export: a property used between several pairs of classes (for example several unnamed RELATED_TO edges, which all become `relatedTo`) now gets one `rdfs:domain` / `rdfs:range` with `owl:unionOf`. Several `rdfs:domain` triples mean the intersection of the classes in OWL.
 - OWL export: HAS_PROPERTY from a class to a property is now written as the property's `rdfs:domain`, not as `owl:hasKey`, which means something else and takes an RDF list. HAS_PROPERTY between two classes becomes an object property.
 - OWL export: properties with a datatype range (`range_datatype`, for example `xsd:float`) are now `owl:DatatypeProperty` with that `rdfs:range`. Before, they were exported as object properties and the datatype was dropped, because the graph read did not carry extra node properties.
+- The orphan-class check counts a class that is a member of a domain or range union as related.
+- The eight database tests run. They failed at setup on SQLite, which has no `public` schema and no `gen_random_uuid()`.
 
 ## [0.4.0] - 2026-05-25
 

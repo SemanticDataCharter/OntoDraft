@@ -21,7 +21,7 @@ async def export_ontology(
     session: AsyncSession,
     ontology_id: UUID,
     fmt: str,
-    namespace_uri: str = "http://example.org/ontology#",
+    namespace_uri: str,
 ) -> str | bytes:
     """Export the ontology graph in the requested format.
 

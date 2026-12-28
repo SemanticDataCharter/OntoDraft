@@ -77,7 +77,7 @@ export default function NewOntologyWizard() {
   // Step 1: Details
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [namespaceUri, setNamespaceUri] = useState("http://ontosphere.io/ontologies/");
+  const [namespaceUri, setNamespaceUri] = useState("");
 
   // Step 2: Documents / Import
   const [files, setFiles] = useState<File[]>([]);
@@ -112,7 +112,16 @@ export default function NewOntologyWizard() {
     multiple: false,
   });
 
-  const canProceedStep1 = name.trim().length > 0 && namespaceUri.trim().length > 0;
+  const namespace = namespaceUri.trim();
+  const namespaceValid = /^https?:\/\/[^\s/]+\S*$/.test(namespace);
+  let namespaceProblem = "";
+  if (namespace && !namespaceValid) {
+    namespaceProblem = "Enter a full address that starts with http:// or https://.";
+  } else if (/^https?:\/\/([^/]+\.)?example\.(org|com|net)([/:#]|$)/i.test(namespace)) {
+    namespaceProblem =
+      "example.org, .com and .net are reserved for documentation. Fine for a trial, but use your own domain for an ontology you will share.";
+  }
+  const canProceedStep1 = name.trim().length > 0 && namespaceValid;
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
@@ -221,14 +230,19 @@ export default function NewOntologyWizard() {
                 </Label>
                 <Input
                   id="namespace"
-                  placeholder="http://ontosphere.io/ontologies/"
+                  placeholder="https://your-domain.org/ontology/pumps#"
                   value={namespaceUri}
                   onChange={(e) => setNamespaceUri(e.target.value)}
                   className="mt-1.5"
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  The base URI for all entities in this ontology.
+                  Every term in this ontology gets an address that starts with this. Use a
+                  domain you control, and end it with # or /. Changing it later means
+                  changing every term.
                 </p>
+                {namespaceProblem && (
+                  <p className="mt-1 text-xs text-destructive">{namespaceProblem}</p>
+                )}
               </div>
             </CardContent>
           </Card>

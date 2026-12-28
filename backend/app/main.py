@@ -1,4 +1,4 @@
-"""OntoSphere FastAPI application entry point.
+"""OntoDraft FastAPI application entry point.
 
 Configures middleware, lifespan events, exception handlers, and mounts
 all API routers.
@@ -41,7 +41,7 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     """Application startup / shutdown lifecycle."""
-    logger.info("Starting OntoSphere API v%s ...", _app.version)
+    logger.info("Starting OntoDraft API v%s ...", _app.version)
 
     # Ensure the upload directory exists.
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
@@ -139,7 +139,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 
     yield  # Application is running.
 
-    logger.info("Shutting down OntoSphere API ...")
+    logger.info("Shutting down OntoDraft API ...")
 
 
 # ---------------------------------------------------------------------------
@@ -147,8 +147,8 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 # ---------------------------------------------------------------------------
 
 app = FastAPI(
-    title="OntoSphere API",
-    version="0.2.0",
+    title="OntoDraft API",
+    version="0.5.0",
     description="Generate ontologies from documents using LLMs.",
     lifespan=lifespan,
     redirect_slashes=False,
@@ -214,4 +214,4 @@ app.include_router(api_router, prefix="/api")
 @app.get("/api/health", response_model=StatusResponse, tags=["health"])
 async def health_check() -> StatusResponse:
     """Basic liveness probe."""
-    return StatusResponse(status="ok", message="OntoSphere API is running.")
+    return StatusResponse(status="ok", message="OntoDraft API is running.")
