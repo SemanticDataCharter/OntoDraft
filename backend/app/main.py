@@ -148,7 +148,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 
 app = FastAPI(
     title="OntoDraft API",
-    version="0.5.0",
+    version="4.0.0",
     description="Generate ontologies from documents using LLMs.",
     lifespan=lifespan,
     redirect_slashes=False,

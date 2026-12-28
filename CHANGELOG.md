@@ -5,9 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.5.0] - Unreleased
+## [4.0.0] - Unreleased
 
-The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricles/ontosphere) 0.4.0 by Boris Villazón-Terrazas. Entries for 0.4.0 and earlier are OntoSphere's.
+The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricles/ontosphere) 0.4.0 by Boris Villazón-Terrazas. Entries for 0.4.0 and earlier are OntoSphere's. The version starts at 4.0.0 because every tool in the Semantic Data Charter family carries the number of the reference model it belongs to, now SDC4.
 
 ### Changed
 
