@@ -12,7 +12,7 @@ import contextMenus from "cytoscape-context-menus";
 
 // Register the extension once
 let registered = false;
-function ensureRegistered(cy: typeof import("cytoscape").default) {
+function ensureRegistered(cy: typeof import("cytoscape")) {
   if (!registered) {
     try {
       cy.use(contextMenus);
@@ -44,7 +44,7 @@ const EDIT_ITEMS = ["ctx-edit", "ctx-delete", "ctx-add-rel", "ctx-add-class"];
 
 export function createGraphContextMenu(
   cy: Core,
-  cytoscape: typeof import("cytoscape").default,
+  cytoscape: typeof import("cytoscape"),
   actions: GraphMenuActions,
 ): IGraphContextMenu {
   ensureRegistered(cytoscape);

@@ -108,11 +108,19 @@ export interface TaskStatus {
   message: string;
 }
 
+export interface LeftOutItem {
+  what: string;
+  count: number;
+  examples: string[];
+}
+
 export interface ImportResult {
   status: string;
   classes_imported: number;
   properties_imported: number;
   relationships_imported: number;
+  already_present: number;
+  left_out: LeftOutItem[];
   message: string;
 }
 

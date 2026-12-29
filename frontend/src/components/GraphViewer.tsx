@@ -42,7 +42,7 @@ const NODE_COLORS: Record<string, string> = {
   individual: "#a855f7",
 };
 
-const NODE_SHAPES: Record<string, string> = {
+const NODE_SHAPES: Record<string, cytoscape.Css.NodeShape> = {
   class: "roundrectangle",
   property: "diamond",
   individual: "ellipse",

@@ -83,6 +83,9 @@ export default function NewOntologyWizard() {
   const [files, setFiles] = useState<File[]>([]);
   const [importMode, setImportMode] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [importReport, setImportReport] = useState<
+    { ontologyId: string; result: ImportResult } | null
+  >(null);
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     setFiles((prev) => [...prev, ...acceptedFiles]);
@@ -124,6 +127,10 @@ export default function NewOntologyWizard() {
   const canProceedStep1 = name.trim().length > 0 && namespaceValid;
 
   const handleSubmit = async () => {
+    if (importMode && !importFile) {
+      toast.error("Please select an ontology file to import.");
+      return;
+    }
     setIsSubmitting(true);
     try {
       // 1. Create ontology
@@ -136,25 +143,29 @@ export default function NewOntologyWizard() {
       const created = await createOntology.mutateAsync(ontologyData);
       toast.success("Ontology created");
 
-      if (importMode) {
+      if (importMode && importFile) {
         // Import path: upload RDF file directly
-        if (!importFile) {
-          toast.error("Please select an ontology file to import.");
-          return;
-        }
         toast.info("Importing ontology...");
         const formData = new FormData();
         formData.append("file", importFile);
-        const { data: result } = await apiClient.post<ImportResult>(
-          `/ontologies/${created.id}/import`,
-          formData,
-          { headers: { "Content-Type": "multipart/form-data" } },
-        );
-        toast.success(
-          `Imported ${result.classes_imported} classes, ` +
-          `${result.properties_imported} properties, ` +
-          `${result.relationships_imported} relationships.`,
-        );
+        let result: ImportResult;
+        try {
+          ({ data: result } = await apiClient.post<ImportResult>(
+            `/ontologies/${created.id}/import`,
+            formData,
+            { headers: { "Content-Type": "multipart/form-data" } },
+          ));
+        } catch (err) {
+          // Nothing was imported, so don't leave the empty ontology behind.
+          await apiClient.delete(`/ontologies/${created.id}`).catch(() => undefined);
+          throw err;
+        }
+        toast.success(result.message);
+        if (result.left_out.length > 0) {
+          // Stay here until the person has seen what is missing.
+          setImportReport({ ontologyId: created.id, result });
+          return;
+        }
       } else {
         // Generate path: upload documents then start LLM processing
         if (files.length > 0) {
@@ -175,11 +186,53 @@ export default function NewOntologyWizard() {
       navigate(`/ontologies/${created.id}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "An error occurred";
-      toast.error(`Failed: ${message}`);
+      toast.error(`Failed: ${message}`, { duration: 15000 });
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  if (importReport) {
+    const { ontologyId, result } = importReport;
+    return (
+      <main className="mx-auto max-w-3xl px-6 py-8">
+        <Card>
+          <CardContent className="space-y-4 p-6">
+            <h1 className="text-xl font-bold">Some of the file was left out</h1>
+            <p className="text-sm">
+              Imported {result.classes_imported} classes, {result.properties_imported} properties
+              and {result.relationships_imported} relationships. OntoDraft does not keep the
+              content below, so it will not be in your exports. Your file is unchanged.
+            </p>
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b">
+                  <th className="py-2 pr-4 font-medium">Left out</th>
+                  <th className="py-2 pr-4 text-right font-medium">Count</th>
+                  <th className="py-2 font-medium">For example</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.left_out.map((item) => (
+                  <tr key={item.what} className="border-b align-top">
+                    <td className="py-2 pr-4">{item.what}</td>
+                    <td className="py-2 pr-4 text-right">{item.count}</td>
+                    <td className="break-all py-2 text-xs text-muted-foreground">
+                      {item.examples.join(", ")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Button onClick={() => navigate(`/ontologies/${ontologyId}`)}>
+              Open the ontology
+              <ChevronRight className="ml-1 h-4 w-4" />
+            </Button>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
