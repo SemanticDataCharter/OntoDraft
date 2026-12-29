@@ -98,7 +98,7 @@ export default function VersionHistory({ ontologyId, open, onClose }: VersionHis
                 <Button
                   variant={compareMode ? "default" : "outline"}
                   size="sm"
-                  className="ml-auto h-7 text-xs"
+                  className="ml-auto mr-6 h-7 text-xs"
                   onClick={() => {
                     if (compareMode) {
                       exitCompareMode();

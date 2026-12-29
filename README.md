@@ -54,9 +54,15 @@ Browse and manage your ontologies from the dashboard. Each ontology tracks its p
 
 ### Search and Inspect
 
-Search for classes by name and inspect node properties and relationships in the side panel.
+Search for terms by name or synonym, and see a term's synonyms, description and relationships in the side panel. Labels are full names, and abbreviations are kept as synonyms.
 
 ![Search node](docs/screenshots/search-node.png)
+
+### Dark Mode
+
+The app follows your system's light or dark setting. The button at the bottom of the sidebar changes it.
+
+![The editor in dark mode](docs/screenshots/editor-dark.png)
 
 ### Multi-Format Export
 
@@ -66,7 +72,7 @@ Export to JSON, Turtle (TTL), JSON-LD, and RDF/XML for use in downstream tools a
 
 ### Versioning
 
-Every generation and edit creates a version snapshot. Compare versions and roll back when needed.
+Each drafting run saves a version, and you can save one at any time with **Save Version**. Compare versions and roll back when needed.
 
 ![Version history](docs/screenshots/version-history.png)
 
