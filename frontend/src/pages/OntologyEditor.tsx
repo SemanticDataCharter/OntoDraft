@@ -442,7 +442,7 @@ export default function OntologyEditor() {
         {/* Side Panel (right) */}
         <div
           className={cn(
-            "shrink-0 border-l bg-white transition-all duration-200",
+            "shrink-0 border-l bg-card transition-all duration-200",
             sidePanel !== null ? "w-[350px]" : "w-0",
           )}
         >

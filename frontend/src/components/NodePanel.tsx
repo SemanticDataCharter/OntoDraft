@@ -39,9 +39,9 @@ interface NodePanelProps {
 }
 
 const TYPE_COLORS: Record<string, string> = {
-  class: "bg-blue-100 text-blue-800",
-  property: "bg-green-100 text-green-800",
-  individual: "bg-purple-100 text-purple-800",
+  class: "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200",
+  property: "bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-200",
+  individual: "bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-200",
 };
 
 const RELATIONSHIP_TYPES = [

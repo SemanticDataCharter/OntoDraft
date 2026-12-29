@@ -7,9 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Brain, Plus, Loader2, FileText, Network } from "lucide-react";
 
 const STATUS_STYLES: Record<string, { variant: "default" | "secondary" | "destructive" | "outline"; className: string }> = {
-  draft: { variant: "secondary", className: "bg-gray-100 text-gray-700 hover:bg-gray-100" },
-  processing: { variant: "secondary", className: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100" },
-  ready: { variant: "secondary", className: "bg-green-100 text-green-800 hover:bg-green-100" },
+  draft: { variant: "secondary", className: "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" },
+  processing: { variant: "secondary", className: "bg-yellow-100 dark:bg-yellow-950 text-yellow-800 dark:text-yellow-200 hover:bg-yellow-100 dark:hover:bg-yellow-950" },
+  ready: { variant: "secondary", className: "bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-950" },
   error: { variant: "destructive", className: "" },
 };
 
@@ -80,7 +80,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b bg-white">
+      <header className="border-b bg-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
           <div className="flex items-center gap-3">
             <Brain className="h-8 w-8 text-primary" />
@@ -104,8 +104,8 @@ export default function Dashboard() {
           <div className="mb-8 grid grid-cols-3 gap-4">
             <Card>
               <CardContent className="flex items-center gap-3 p-4">
-                <div className="rounded-lg bg-blue-50 p-2">
-                  <Network className="h-5 w-5 text-blue-600" />
+                <div className="rounded-lg bg-blue-50 dark:bg-blue-950 p-2">
+                  <Network className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold">{stats.total}</p>
@@ -115,8 +115,8 @@ export default function Dashboard() {
             </Card>
             <Card>
               <CardContent className="flex items-center gap-3 p-4">
-                <div className="rounded-lg bg-yellow-50 p-2">
-                  <Loader2 className="h-5 w-5 text-yellow-600" />
+                <div className="rounded-lg bg-yellow-50 dark:bg-yellow-950 p-2">
+                  <Loader2 className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold">{stats.processing}</p>
@@ -126,8 +126,8 @@ export default function Dashboard() {
             </Card>
             <Card>
               <CardContent className="flex items-center gap-3 p-4">
-                <div className="rounded-lg bg-green-50 p-2">
-                  <Brain className="h-5 w-5 text-green-600" />
+                <div className="rounded-lg bg-green-50 dark:bg-green-950 p-2">
+                  <Brain className="h-5 w-5 text-green-600 dark:text-green-400" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold">{stats.ready}</p>

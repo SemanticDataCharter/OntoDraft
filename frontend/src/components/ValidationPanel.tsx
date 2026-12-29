@@ -25,17 +25,17 @@ export default function ValidationPanel({ result }: ValidationPanelProps) {
 
   return (
     <Card className="mt-4">
-      <CardHeader className={conforms ? "bg-green-50" : "bg-red-50"}>
+      <CardHeader className={conforms ? "bg-green-50 dark:bg-green-950" : "bg-red-50 dark:bg-red-950"}>
         <CardTitle className="flex items-center gap-2 text-base">
           {conforms ? (
             <>
-              <CheckCircle className="h-5 w-5 text-green-600" />
-              <span className="text-green-800">Validation Passed</span>
+              <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
+              <span className="text-green-800 dark:text-green-200">Validation Passed</span>
             </>
           ) : (
             <>
-              <XCircle className="h-5 w-5 text-red-600" />
-              <span className="text-red-800">
+              <XCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+              <span className="text-red-800 dark:text-red-200">
                 Validation Failed ({violations.length} issue{violations.length !== 1 ? "s" : ""})
               </span>
             </>

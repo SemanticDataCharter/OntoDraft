@@ -22,6 +22,7 @@ The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricl
 - An import says what it left out, by kind and count, on the screen and in the API (`left_out`). A file that gives no classes and no properties is an error, and nothing is saved.
 - An import reads properties without a domain or a range, `owl:unionOf` domains and ranges, and datatype ranges. Annotation and datatype properties keep their type on export.
 - Synonyms. A drafted term has its full name as its label, and abbreviations and other names as synonyms: "Systolic Blood Pressure (SBP)" becomes "Systolic Blood Pressure" with the synonym "SBP". You can edit the synonyms of a class, search finds them, and exports and imports hold them as `skos:altLabel`. An import does not change the labels in your file.
+- Dark mode, with a switch at the bottom of the sidebar. It follows your system until you use the switch, and then remembers your choice in that browser.
 - Google Gemini as a language model provider, and base addresses that already hold a path, such as `https://api.openai.com/v1`.
 - `ONTODRAFT_CHUNK_SIZE`, with larger pieces by default (12,000 characters instead of 4,000), so a document takes about a third of the requests.
 - Tests against a real Apache AGE database, and a CI workflow that also runs the Quick Start.

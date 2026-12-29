@@ -11,6 +11,7 @@ import {
   type IGraphContextMenu,
   type GraphMenuActions,
 } from "@/components/graph/GraphContextMenu";
+import { useTheme, type Theme } from "@/lib/theme";
 import { INDENT, outlineLayout } from "@/components/graph/outlineLayout";
 import "cytoscape-context-menus/cytoscape-context-menus.css";
 import { Network } from "lucide-react";
@@ -37,12 +38,12 @@ const NODE_SHAPES: Record<string, cytoscape.Css.NodeShape> = {
   individual: "ellipse",
 };
 
-const EDGE_STYLES: Record<string, { lineColor: string; lineStyle: string }> = {
-  SUBCLASS_OF: { lineColor: "#374151", lineStyle: "solid" },
+const EDGE_STYLES: Record<string, { lineColor: string; darkColor?: string; lineStyle: string }> = {
+  SUBCLASS_OF: { lineColor: "#374151", darkColor: "#cbd5e1", lineStyle: "solid" },
   HAS_PROPERTY: { lineColor: "#22c55e", lineStyle: "dashed" },
-  DOMAIN: { lineColor: "#9ca3af", lineStyle: "dotted" },
-  RANGE: { lineColor: "#9ca3af", lineStyle: "dotted" },
-  RELATED_TO: { lineColor: "#6366f1", lineStyle: "solid" },
+  DOMAIN: { lineColor: "#9ca3af", darkColor: "#94a3b8", lineStyle: "dotted" },
+  RANGE: { lineColor: "#9ca3af", darkColor: "#94a3b8", lineStyle: "dotted" },
+  RELATED_TO: { lineColor: "#6366f1", darkColor: "#a5b4fc", lineStyle: "solid" },
   EQUIVALENT_TO: { lineColor: "#f59e0b", lineStyle: "solid" },
   DISJOINT_WITH: { lineColor: "#ef4444", lineStyle: "dashed" },
 };
@@ -141,6 +142,131 @@ interface View {
   pan: cytoscape.Position;
 }
 
+/** Colors that depend on what is behind them. Terms look the same in both themes. */
+const THEME_COLORS = {
+  light: { line: "#9ca3af", name: "#6b7280", background: "#ffffff", quiet: 0.18 },
+  dark: { line: "#64748b", name: "#cbd5e1", background: "#090e1a", quiet: 0.3 },
+};
+
+function graphStyle(theme: Theme): cytoscape.StylesheetStyle[] {
+  const colors = THEME_COLORS[theme];
+  const lineColor = (style: { lineColor: string; darkColor?: string }) =>
+    (theme === "dark" && style.darkColor) || style.lineColor;
+
+  return [
+    {
+      selector: "node",
+      style: {
+        label: "data(lines)",
+        "text-valign": "center" as const,
+        "text-halign": "center" as const,
+        "font-family": FONT_FAMILY,
+        "font-size": "data(fontSize)",
+        "text-wrap": "wrap" as const,
+        "text-max-width": "1000px",
+        "line-height": 1.2,
+        "min-zoomed-font-size": 4,
+        color: "#ffffff",
+        width: "data(width)",
+        height: "data(height)",
+        "background-color": (ele: cytoscape.NodeSingular) =>
+          NODE_COLORS[ele.data("type")] || NODE_COLORS.class,
+        shape: (ele: cytoscape.NodeSingular) =>
+          NODE_SHAPES[ele.data("type")] || NODE_SHAPES.class,
+        "border-width": 2,
+        "border-color": (ele: cytoscape.NodeSingular) =>
+          NODE_COLORS[ele.data("type")] || NODE_COLORS.class,
+      },
+    },
+    {
+      selector: "node:selected",
+      style: {
+        "border-width": 4,
+        "border-color": "#eab308",
+      },
+    },
+    {
+      selector: "node.highlighted",
+      style: {
+        "border-width": 3,
+        "border-color": "#eab308",
+      },
+    },
+    {
+      selector: "node.faded",
+      style: {
+        opacity: 0.2,
+      },
+    },
+    {
+      selector: "edge",
+      style: {
+        width: 1.5,
+        "curve-style": "bezier" as const,
+        "arrow-scale": 0.8,
+        "target-arrow-shape": "triangle" as const,
+        "target-arrow-color": colors.line,
+        "line-color": colors.line,
+        "font-size": "10px",
+        "min-zoomed-font-size": 5,
+        "text-rotation": "autorotate" as const,
+        color: colors.name,
+        "text-background-color": colors.background,
+        "text-background-opacity": 0.8,
+        "text-background-padding": "2px",
+      },
+    },
+    // Edge type specific styles
+    ...Object.entries(EDGE_STYLES).map(([type, style]) => ({
+      selector: `edge[edge_type = "${type}"]`,
+      style: {
+        "line-color": lineColor(style),
+        "target-arrow-color": lineColor(style),
+        "line-style": style.lineStyle as "solid" | "dashed" | "dotted",
+      },
+    })),
+    // The indentation already says what these links say.
+    {
+      selector: "edge.tree",
+      style: {
+        "curve-style": "segments" as const,
+        // The types do not know this value yet.
+        "edge-distances": "endpoints" as unknown as "node-position",
+        "segment-weights": (ele: cytoscape.EdgeSingular) => corner(ele).weight,
+        "segment-distances": (ele: cytoscape.EdgeSingular) => corner(ele).distance,
+        "source-endpoint": (ele: cytoscape.EdgeSingular) =>
+          `${-ele.source().data("width") / 2}px 0px`,
+        "target-endpoint": (ele: cytoscape.EdgeSingular) =>
+          `${INDENT / 2 - ele.target().data("width") / 2}px ${ele.target().data("height") / 2}px`,
+        "target-arrow-shape": "none" as const,
+        "line-color": colors.line,
+        "line-style": "solid" as const,
+      },
+    },
+    { selector: "edge.link", style: { label: "data(label)" } },
+    {
+      selector: "edge.beside",
+      style: {
+        // Their names would lie on top of one another. Selecting a term shows its own.
+        label: "",
+        "curve-style": "unbundled-bezier" as const,
+        "edge-distances": "endpoints" as unknown as "node-position",
+        "control-point-weights": (ele: cytoscape.EdgeSingular) => bend(ele).weight,
+        "control-point-distances": (ele: cytoscape.EdgeSingular) => bend(ele).distance,
+        "source-endpoint": "90deg",
+        "target-endpoint": "90deg",
+      },
+    },
+    { selector: "edge.quiet", style: { label: "", opacity: colors.quiet, width: 1 } },
+    {
+      selector: "edge.active",
+      style: { opacity: 1, width: 2.5, "z-index": 10 },
+    },
+    { selector: "edge.link.active", style: { label: "data(label)" } },
+    { selector: "edge.faded", style: { opacity: 0.08 } },
+  ];
+}
+
 export default function GraphViewer({
   data,
   onNodeSelect,
@@ -150,6 +276,7 @@ export default function GraphViewer({
   editMode,
   selectedNodeId,
 }: GraphViewerProps) {
+  const theme = useTheme((state) => state.theme);
   const containerRef = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
   const connectionToolRef = useRef<IConnectionTool | null>(null);
@@ -217,118 +344,7 @@ export default function GraphViewer({
     const cy = cytoscape({
       container: containerRef.current,
       elements: [...elements.nodes, ...elements.edges],
-      style: [
-        {
-          selector: "node",
-          style: {
-            label: "data(lines)",
-            "text-valign": "center" as const,
-            "text-halign": "center" as const,
-            "font-family": FONT_FAMILY,
-            "font-size": "data(fontSize)",
-            "text-wrap": "wrap" as const,
-            "text-max-width": "1000px",
-            "line-height": 1.2,
-            "min-zoomed-font-size": 4,
-            color: "#ffffff",
-            width: "data(width)",
-            height: "data(height)",
-            "background-color": (ele: cytoscape.NodeSingular) =>
-              NODE_COLORS[ele.data("type")] || NODE_COLORS.class,
-            shape: (ele: cytoscape.NodeSingular) =>
-              NODE_SHAPES[ele.data("type")] || NODE_SHAPES.class,
-            "border-width": 2,
-            "border-color": (ele: cytoscape.NodeSingular) =>
-              NODE_COLORS[ele.data("type")] || NODE_COLORS.class,
-          },
-        },
-        {
-          selector: "node:selected",
-          style: {
-            "border-width": 4,
-            "border-color": "#eab308",
-          },
-        },
-        {
-          selector: "node.highlighted",
-          style: {
-            "border-width": 3,
-            "border-color": "#eab308",
-          },
-        },
-        {
-          selector: "node.faded",
-          style: {
-            opacity: 0.2,
-          },
-        },
-        {
-          selector: "edge",
-          style: {
-            width: 1.5,
-            "curve-style": "bezier" as const,
-            "arrow-scale": 0.8,
-            "target-arrow-shape": "triangle" as const,
-            "target-arrow-color": "#9ca3af",
-            "line-color": "#9ca3af",
-            "font-size": "10px",
-            "min-zoomed-font-size": 5,
-            "text-rotation": "autorotate" as const,
-            color: "#6b7280",
-            "text-background-color": "#ffffff",
-            "text-background-opacity": 0.8,
-            "text-background-padding": "2px",
-          },
-        },
-        // Edge type specific styles
-        ...Object.entries(EDGE_STYLES).map(([type, style]) => ({
-          selector: `edge[edge_type = "${type}"]`,
-          style: {
-            "line-color": style.lineColor,
-            "target-arrow-color": style.lineColor,
-            "line-style": style.lineStyle as "solid" | "dashed" | "dotted",
-          },
-        })),
-        // The indentation already says what these links say.
-        {
-          selector: "edge.tree",
-          style: {
-            "curve-style": "segments" as const,
-            // The types do not know this value yet.
-            "edge-distances": "endpoints" as unknown as "node-position",
-            "segment-weights": (ele: cytoscape.EdgeSingular) => corner(ele).weight,
-            "segment-distances": (ele: cytoscape.EdgeSingular) => corner(ele).distance,
-            "source-endpoint": (ele: cytoscape.EdgeSingular) =>
-              `${-ele.source().data("width") / 2}px 0px`,
-            "target-endpoint": (ele: cytoscape.EdgeSingular) =>
-              `${INDENT / 2 - ele.target().data("width") / 2}px ${ele.target().data("height") / 2}px`,
-            "target-arrow-shape": "none" as const,
-            "line-color": "#9ca3af",
-            "line-style": "solid" as const,
-          },
-        },
-        { selector: "edge.link", style: { label: "data(label)" } },
-        {
-          selector: "edge.beside",
-          style: {
-            // Their names would lie on top of one another. Selecting a term shows its own.
-            label: "",
-            "curve-style": "unbundled-bezier" as const,
-            "edge-distances": "endpoints" as unknown as "node-position",
-            "control-point-weights": (ele: cytoscape.EdgeSingular) => bend(ele).weight,
-            "control-point-distances": (ele: cytoscape.EdgeSingular) => bend(ele).distance,
-            "source-endpoint": "90deg",
-            "target-endpoint": "90deg",
-          },
-        },
-        { selector: "edge.quiet", style: { label: "", opacity: 0.18, width: 1 } },
-        {
-          selector: "edge.active",
-          style: { opacity: 1, width: 2.5, "z-index": 10 },
-        },
-        { selector: "edge.link.active", style: { label: "data(label)" } },
-        { selector: "edge.faded", style: { opacity: 0.08 } },
-      ],
+      style: graphStyle(useTheme.getState().theme),
       layout: { name: "preset", positions: outline.positions, fit: false },
       minZoom: 0.05,
       maxZoom: 4,
@@ -433,6 +449,11 @@ export default function GraphViewer({
       }
     }
   }, [selectedNodeId, elements]);
+
+  // Change the colors in place, so that the view stays as it is.
+  useEffect(() => {
+    cyRef.current?.style(graphStyle(theme));
+  }, [theme]);
 
   // Handle search highlighting
   useEffect(() => {

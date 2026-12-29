@@ -18,7 +18,7 @@ export default function FailedDocumentsBanner({ ontologyId, status }: FailedDocu
   if (status === "processing" || failed.length === 0) return null;
 
   return (
-    <div role="alert" className="flex items-start gap-3 border-b bg-red-50 px-4 py-3 text-sm">
+    <div role="alert" className="flex items-start gap-3 border-b bg-red-50 dark:bg-red-950 px-4 py-3 text-sm">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
       <div className="max-h-32 flex-1 overflow-y-auto">
         <p className="font-medium">

@@ -4,6 +4,8 @@
 
 @layer base {
   :root {
+    color-scheme: light;
+
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
 
@@ -39,33 +41,35 @@
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    color-scheme: dark;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --background: 222 47% 7%;
+    --foreground: 210 40% 96%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --card: 222 44% 10%;
+    --card-foreground: 210 40% 96%;
 
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --popover: 222 44% 12%;
+    --popover-foreground: 210 40% 96%;
 
-    --secondary: 174.7 83.9% 31.6%;
-    --secondary-foreground: 210 40% 98%;
+    --primary: 217 91% 65%;
+    --primary-foreground: 222 47% 9%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --secondary: 174.7 70% 40%;
+    --secondary-foreground: 222 47% 9%;
+
+    --muted: 217 33% 18%;
+    --muted-foreground: 215 20% 68%;
 
     --accent: 37.7 92.1% 50.2%;
-    --accent-foreground: 210 40% 98%;
+    --accent-foreground: 222.2 47.4% 11.2%;
 
-    --destructive: 0 62.8% 30.6%;
+    --destructive: 0 65% 45%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 221.2 83.2% 53.3%;
+    --border: 217 28% 24%;
+    --input: 217 28% 28%;
+    --ring: 217 91% 65%;
   }
 }
 
@@ -77,4 +81,15 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* The graph's right-click menu comes with light colors of its own. */
+.dark .cy-context-menus-cxt-menu,
+.dark .cy-context-menus-divider {
+  border-color: hsl(var(--border));
+}
+
+.dark .cy-context-menus-cxt-menuitem:not(:hover) {
+  background-color: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
 }

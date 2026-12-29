@@ -158,7 +158,7 @@ export default function VersionHistory({ ontologyId, open, onClose }: VersionHis
                           checked={isSelected}
                           disabled={!isSelected && selectedVersions.length >= 2}
                           onChange={() => toggleVersion(version.id)}
-                          className="h-4 w-4 rounded border-gray-300"
+                          className="h-4 w-4 rounded border-input"
                         />
                       ) : (
                         <Button

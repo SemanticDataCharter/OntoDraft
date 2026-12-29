@@ -41,10 +41,10 @@ interface ToolbarProps {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  draft: "bg-gray-100 text-gray-700",
-  processing: "bg-yellow-100 text-yellow-800",
-  ready: "bg-green-100 text-green-800",
-  error: "bg-red-100 text-red-800",
+  draft: "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300",
+  processing: "bg-yellow-100 dark:bg-yellow-950 text-yellow-800 dark:text-yellow-200",
+  ready: "bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-200",
+  error: "bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-200",
 };
 
 export default function Toolbar({
@@ -67,7 +67,7 @@ export default function Toolbar({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 border-b bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b bg-card px-4 py-3">
         {/* Ontology Name & Status */}
         <div className="mr-auto flex items-center gap-3">
           <h1 className="text-lg font-semibold">{ontology.name}</h1>
