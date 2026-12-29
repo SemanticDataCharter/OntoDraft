@@ -19,6 +19,7 @@ from rdflib.namespace import DC, DCTERMS, OWL, RDF, RDFS, SKOS, XSD
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.graph_service import GraphNode, GraphService, TermIndex
+from app.utils.labels import clean_synonyms
 
 _PREFIXES = {
     "owl": OWL, "rdf": RDF, "rdfs": RDFS, "skos": SKOS, "dcterms": DCTERMS, "dc": DC, "xsd": XSD,
@@ -114,15 +115,28 @@ def read_ontology(g: RdfGraph) -> ParsedOntology:
             report.add("Language tags (the text is kept)", subject)
         return str(chosen)
 
+    def synonyms_of(subject: URIRef) -> list[str]:
+        """Take every skos:altLabel, in any language."""
+        texts = sorted(o for o in g.objects(subject, SKOS.altLabel) if isinstance(o, Literal))
+        for text in texts:
+            used.add((subject, SKOS.altLabel, text))
+            if text.language:
+                report.add("Language tags (the text is kept)", subject)
+        return [str(text) for text in texts]
+
     def add_node(subject: URIRef, node_type: str, properties: dict | None = None) -> None:
         uri = str(subject)
         local_name = uri.rstrip("#/").rsplit("#", 1)[-1].rsplit("/", 1)[-1]
+        label = text_of(subject, RDFS.label) or local_name or uri
+        properties = dict(properties or {})
+        if names := clean_synonyms(synonyms_of(subject), label):
+            properties["synonyms"] = names
         parsed.nodes[uri] = GraphNode(
             uri=uri,
-            label=text_of(subject, RDFS.label) or local_name or uri,
+            label=label,
             description=text_of(subject, RDFS.comment),
             node_type=node_type,
-            properties=properties or {},
+            properties=properties,
         )
 
     def is_class(term: object) -> bool:

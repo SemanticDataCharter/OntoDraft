@@ -17,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import create_age_graph, execute_age_query
+from app.utils.labels import clean_synonyms, split_abbreviations
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +117,20 @@ class GraphNode:
     description: str = ""
     node_type: str = "class"  # class | property | individual
     properties: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def synonyms(self) -> list[str]:
+        """Other names of the term, kept in ``properties["synonyms"]``."""
+        return clean_synonyms(self.properties.get("synonyms"))
+
+
+def named_node(uri: str, label: str, synonyms: Any = None, **fields: Any) -> GraphNode:
+    """A term from a language model: abbreviations go from its label to its synonyms."""
+    label, short_names = split_abbreviations(label)
+    properties = dict(fields.pop("properties", None) or {})
+    if names := clean_synonyms([*short_names, *clean_synonyms(synonyms)], label):
+        properties["synonyms"] = names
+    return GraphNode(uri=uri, label=label, properties=properties, **fields)
 
 
 @dataclass
@@ -322,6 +337,7 @@ class GraphService:
         label: str,
         description: str = "",
         parent_uri: str | None = None,
+        synonyms: list[str] | None = None,
     ) -> None:
         """Create a class at a new address, optionally under a parent class.
 
@@ -336,7 +352,14 @@ class GraphService:
             raise MissingTermError(f"The parent {parent_uri} is not in the ontology")
 
         await cls._create_node(
-            session, ontology_id, GraphNode(uri=uri, label=label, description=description)
+            session,
+            ontology_id,
+            GraphNode(
+                uri=uri,
+                label=label,
+                description=description,
+                properties={"synonyms": names} if (names := clean_synonyms(synonyms, label)) else {},
+            ),
         )
         if parent_uri:
             await cls._create_edge(session, ontology_id, uri, parent_uri, "SUBCLASS_OF")
@@ -435,6 +458,15 @@ class GraphService:
             name: value for name, value in node.properties.items()
             if name not in present.properties
         }
+        # Another document may use another name for the same term.
+        if node.synonyms and not present.properties.get("edited"):
+            names = clean_synonyms([*present.synonyms, *node.synonyms], present.label or node.label)
+            if names != present.synonyms:
+                fill_properties["synonyms"] = names
+            else:
+                fill_properties.pop("synonyms", None)
+        else:
+            fill_properties.pop("synonyms", None)
         if any(s == node.uri and t == "RANGE" for s, t, _ in index.edges):
             fill_properties.pop("range_datatype", None)  # Its range is a class.
         if fill or fill_properties:
@@ -490,6 +522,7 @@ class GraphService:
         uri: str,
         label: str | None = None,
         description: str | None = None,
+        synonyms: list[str] | None = None,
     ) -> None:
         """Update properties on an existing :Class node."""
         name = cls.graph_name(ontology_id)
@@ -502,6 +535,9 @@ class GraphService:
         if description is not None:
             set_clauses.append("n.description = $description")
             params["description"] = description
+        if synonyms is not None:
+            set_clauses.append("n.synonyms = $synonyms")
+            params["synonyms"] = clean_synonyms(synonyms, label or "")
 
         if not set_clauses:
             return
@@ -659,9 +695,10 @@ class GraphService:
         parents: list[tuple[str, str]] = []
         for data in classes:
             uri = address(data["uri"])
-            node = GraphNode(
+            node = named_node(
                 uri=uri,
-                label=data.get("label") or data["uri"],
+                label=str(data.get("label") or data["uri"]),
+                synonyms=data.get("synonyms"),
                 description=data.get("description") or "",
             )
             if await add_node(node) and address(data.get("parent")):
@@ -674,9 +711,10 @@ class GraphService:
             if not isinstance(data, dict) or not address(data.get("uri")):
                 continue
             uri, domain, range_ = (address(data.get(k)) for k in ("uri", "domain", "range"))
-            node = GraphNode(
+            node = named_node(
                 uri=uri,
-                label=data.get("label") or data["uri"],
+                label=str(data.get("label") or data["uri"]),
+                synonyms=data.get("synonyms"),
                 description=data.get("description") or "",
                 node_type="property",
                 properties={"range_datatype": range_} if range_.startswith("xsd:") else {},

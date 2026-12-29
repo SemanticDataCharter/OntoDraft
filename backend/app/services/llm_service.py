@@ -29,7 +29,8 @@ and entities from a text passage.
 
 For each entity you identify, return a JSON object with these fields:
 - "uri": a suggested URI fragment for the entity (PascalCase, no spaces)
-- "label": a human-readable label
+- "label": the full name, without abbreviations: "Global Positioning System", not "Global Positioning System (GPS)"
+- "synonyms": array of other names the text uses for exactly this entity, such as ["GPS"]; [] if there are none
 - "description": a one-sentence description of what this entity represents
 - "type": one of "class", "individual"
 - "parent": the URI fragment of a parent class if an obvious superclass exists, otherwise null
@@ -40,8 +41,8 @@ Only include entities that are clearly described in the text. Do not invent enti
 Example output:
 {
   "entities": [
-    {"uri": "Vehicle", "label": "Vehicle", "description": "A motorised means of transport.", "type": "class", "parent": null},
-    {"uri": "Car", "label": "Car", "description": "A four-wheeled passenger vehicle.", "type": "class", "parent": "Vehicle"}
+    {"uri": "Vehicle", "label": "Vehicle", "synonyms": [], "description": "A motorised means of transport.", "type": "class", "parent": null},
+    {"uri": "Car", "label": "Car", "synonyms": ["Automobile"], "description": "A four-wheeled passenger vehicle.", "type": "class", "parent": "Vehicle"}
   ]
 }"""
 
@@ -71,14 +72,14 @@ entities and properties that may contain duplicates, overlaps, and inconsistenci
 were extracted from multiple text chunks independently.
 
 Your job is to:
-1. Merge duplicate entities that refer to the same concept (even if labels differ slightly).
+1. Merge duplicate entities that refer to the same concept (even if labels differ slightly). Keep the full name as the label, and put abbreviations and the other names in "synonyms". A narrower or broader concept is not a synonym.
 2. Establish a coherent class hierarchy (set parent/child relationships).
 3. Remove clearly erroneous or redundant entries.
 4. Normalise URIs: use PascalCase for classes, camelCase for properties.
 5. If an "existing_classes" list is provided, prefer reusing those URIs where appropriate rather than creating new ones.
 
 Return a JSON object with three keys:
-- "classes": array of {uri, label, description, parent} objects
+- "classes": array of {uri, label, synonyms, description, parent} objects
 - "properties": array of {uri, label, domain, range, description} objects
 - "relationships": array of {source_uri, target_uri, type} where type is one of:
   SUBCLASS_OF, HAS_PROPERTY, DOMAIN, RANGE, EQUIVALENT_TO, RELATED_TO, DISJOINT_WITH
@@ -321,7 +322,7 @@ class LLMClient:
             domain_context: Optional description of the domain to guide extraction.
 
         Returns:
-            List of entity dicts with keys: uri, label, description, type, parent.
+            List of entity dicts with keys: uri, label, synonyms, description, type, parent.
         """
         user_prompt_parts = []
         if domain_context:

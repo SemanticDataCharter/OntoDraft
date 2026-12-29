@@ -56,10 +56,10 @@ def test_everything_left_out_is_named():
         [] a owl:AllDifferent ; owl:distinctMembers ( :pump7 ) .
     """)
     assert parsed.nodes[NS + "Pump"].label == "Pump"
+    assert parsed.nodes[NS + "Pump"].synonyms == ["Impeller"]
     assert left_out == {
         "owl:versionInfo, about the ontology itself": 1,
         "Further rdfs:label texts, such as other languages": 1,
-        "skos:altLabel": 1,
         "rdfs:subClassOf that names something not kept from this file": 1,
         "rdfs:subClassOf with an expression, such as a restriction": 1,
         "owl:FunctionalProperty, as an extra type of a term": 1,

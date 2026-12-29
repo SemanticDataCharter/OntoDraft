@@ -340,3 +340,43 @@ async def test_a_document_without_text_says_so(process):
     status, documents = await process(a="  \n ")
     assert status == "error"
     assert "OCR" in documents[0][2]
+
+
+async def test_abbreviations_become_synonyms_and_are_kept_everywhere(db, ontology_id, client):
+    bnp = {"uri": "Bnp", "label": "Natriuretic Peptide (NP) Test", "synonyms": ["It's $a \\ test"]}
+    await GraphService.build_from_llm_output(db, ontology_id, {"classes": [bnp]}, NS)
+    again = {"classes": [{"uri": "Bnp", "label": "NP Test", "synonyms": ["Peptide Test", "NP Test"]}]}
+    await GraphService.build_from_llm_output(db, ontology_id, again, NS)
+    await db.commit()
+    names = ["NP Test", "It's $a \\ test", "Peptide Test"]
+
+    base = f"/api/ontologies/{ontology_id}"
+    node = (await client.get(f"{base}/graph")).json()["nodes"][0]
+    assert (node["label"], node["synonyms"]) == ("Natriuretic Peptide Test", names)
+    assert "synonyms" not in node["properties"]
+
+    turtle = await export_ontology(db, ontology_id, "ttl", NS)
+    version = await create_version(db, ontology_id, "Before")
+    changed = await client.patch(f"{base}/classes/{NS.replace('#', '%23')}Bnp", json={"synonyms": ["NP"]})
+    assert changed.json()["synonyms"] == ["NP"]
+    # A person chose these, so documents add no more.
+    await GraphService.build_from_llm_output(db, ontology_id, again, NS)
+    assert (await contents(db, ontology_id))[0]["Bnp"].synonyms == ["NP"]
+
+    await rollback_version(db, ontology_id, version.id)
+    assert (await contents(db, ontology_id))[0]["Bnp"].synonyms == names
+    from rdflib import Graph
+
+    from app.services.import_service import read_ontology
+
+    parsed = read_ontology(Graph().parse(data=turtle, format="turtle"))
+    assert sorted(parsed.nodes[NS + "Bnp"].synonyms) == sorted(names)
+    assert parsed.left_out == []
+
+
+async def test_a_class_can_be_added_with_synonyms_and_have_them_cleared(db, ontology_id, client):
+    base = f"/api/ontologies/{ontology_id}/classes"
+    await client.post(base, json={"uri": "Pump", "label": "Pump", "synonyms": ["Impeller", "Pump", ""]})
+    assert (await contents(db, ontology_id))[0]["Pump"].synonyms == ["Impeller"]
+    await client.patch(f"{base}/{NS.replace('#', '%23')}Pump", json={"synonyms": []})
+    assert (await contents(db, ontology_id))[0]["Pump"].synonyms == []

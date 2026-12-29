@@ -176,6 +176,7 @@ export default function GraphViewer({
         type: node.node_type || "class",
         uri: node.uri,
         description: node.description,
+        synonyms: (node.synonyms ?? []).join("\n").toLowerCase(),
         ...fitLabel(
           node.label || node.uri || node.id,
           node.node_type || "class",
@@ -454,7 +455,7 @@ export default function GraphViewer({
       cy.nodes().forEach((node) => {
         const label = (node.data("label") || "").toLowerCase();
         const id = (node.data("id") || "").toLowerCase();
-        if (label.includes(query) || id.includes(query)) {
+        if (label.includes(query) || id.includes(query) || node.data("synonyms").includes(query)) {
           found = found.union(node);
           node.removeClass("faded");
           node.connectedEdges().removeClass("faded");

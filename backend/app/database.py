@@ -157,6 +157,8 @@ def _cypher_literal(value: Any) -> str:
         return "true" if value else "false"
     if isinstance(value, (int, float)):
         return str(value)
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(_cypher_literal(item) for item in value) + "]"
     # Everything else → single-quoted Cypher string with escaping.  ``$`` is
     # written as an escape because the query travels inside ``$$ … $$``: a text
     # holding ``$$`` would otherwise end the query early.  PostgreSQL text

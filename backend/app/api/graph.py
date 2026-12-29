@@ -29,6 +29,7 @@ from app.services.graph_service import (
 from app.services.graph_service import (
     GraphData as ServiceGraphData,
 )
+from app.utils.labels import clean_synonyms
 
 logger = logging.getLogger(__name__)
 
@@ -64,8 +65,9 @@ def _to_schema_graph(service_data: ServiceGraphData) -> GraphData:
             uri=n.uri,
             label=n.label,
             node_type=n.node_type or "class",
-            properties={k: v for k, v in (n.properties or {}).items() if k != "edited"},
+            properties={k: v for k, v in (n.properties or {}).items() if k not in ("edited", "synonyms")},
             description=n.description or "",
+            synonyms=n.synonyms,
         )
         for n in service_data.nodes
     ]
@@ -128,6 +130,7 @@ async def add_class(
             uri=uri,
             label=body.label,
             description=body.description,
+            synonyms=body.synonyms,
             parent_uri=resolve_address(body.parent_uri, ontology.namespace_uri)
             if body.parent_uri
             else None,
@@ -151,6 +154,7 @@ async def add_class(
         label=body.label,
         node_type="class",
         description=body.description,
+        synonyms=clean_synonyms(body.synonyms, body.label),
     )
 
 
@@ -174,6 +178,7 @@ async def update_class(
             uri=decoded_uri,
             label=body.label,
             description=body.description,
+            synonyms=body.synonyms,
         )
     except KeyError:
         raise HTTPException(
@@ -199,6 +204,7 @@ async def update_class(
         label=body.label or "",
         node_type="class",
         description=body.description or "",
+        synonyms=clean_synonyms(body.synonyms, body.label or ""),
     )
 
 

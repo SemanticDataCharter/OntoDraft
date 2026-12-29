@@ -265,6 +265,7 @@ export default function OntologyEditor() {
       const node = graphDataRef.current?.nodes.find((n) => n.uri === nodeUri);
       const capturedLabel = node?.label ?? "";
       const capturedDescription = node?.description ?? "";
+      const capturedSynonyms = node?.synonyms ?? [];
 
       try {
         await deleteClass.mutateAsync(nodeUri);
@@ -281,6 +282,7 @@ export default function OntologyEditor() {
               uri: nodeUri,
               label: capturedLabel,
               description: capturedDescription || undefined,
+              synonyms: capturedSynonyms,
             });
           },
           description: `Delete Class '${capturedLabel}'`,

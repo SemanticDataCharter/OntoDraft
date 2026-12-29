@@ -98,7 +98,7 @@ def _export_rdf(
 ) -> str:
     """Build an rdflib graph and serialise to the requested RDF format."""
     from rdflib import Graph, Literal, Namespace, URIRef
-    from rdflib.namespace import OWL, RDF, RDFS, XSD
+    from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 
     # Ensure namespace ends with # or /
     if not namespace_uri.endswith("#") and not namespace_uri.endswith("/"):
@@ -111,6 +111,7 @@ def _export_rdf(
     g.bind("rdfs", RDFS)
     g.bind("rdf", RDF)
     g.bind("xsd", XSD)
+    g.bind("skos", SKOS)
     g.bind("onto", NS)
 
     # -- Add an Ontology declaration --
@@ -155,6 +156,8 @@ def _export_rdf(
             g.add((node_uri, RDFS.label, Literal(node.label)))
         if node.description:
             g.add((node_uri, RDFS.comment, Literal(node.description)))
+        for synonym in node.synonyms:
+            g.add((node_uri, SKOS.altLabel, Literal(synonym)))
 
     # -- Edges --
     for edge in graph_data.edges:

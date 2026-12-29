@@ -39,6 +39,7 @@ export interface GraphNode {
   node_type: "class" | "property" | "individual";
   properties: Record<string, unknown>;
   description: string;
+  synonyms: string[];
 }
 
 export interface GraphEdge {
@@ -58,12 +59,14 @@ export interface ClassCreate {
   uri: string;
   label: string;
   description?: string;
+  synonyms?: string[];
   parent_uri?: string;
 }
 
 export interface ClassUpdate {
   label?: string;
   description?: string;
+  synonyms?: string[];
 }
 
 export interface PropertyCreate {

@@ -1,13 +1,13 @@
 # Upload your ontology to SDCStudio
 
-[SDCStudio](https://sdcstudio.axius-sdc.com) builds data models. When it creates a component, such as "Pump serial number", it looks for a concept that says what the component means, and links to it. If you upload your ontology, your own terms are among the ones it searches.
+[SDCStudio](https://sdcstudio.axius-sdc.com) builds data models. A component in a model, such as "Pump serial number", can link to a concept that says what it means. SDCStudio can look for that concept. If you upload your ontology, your own terms are among the ones it searches.
 
 Your ontology does not become a data model. It supplies the terms a model links to.
 
 ## Before you export
 
 1. **Check the namespace.** Once a published component links to one of your terms, it holds that address permanently. Set your own namespace when you create the ontology in OntoDraft. The form in SDCStudio does not change the addresses in the file.
-2. **Label every term, and describe it.** SDCStudio finds terms by their labels and descriptions. A term with no label is never suggested.
+2. **Label every term, and describe it.** SDCStudio finds terms by their labels and descriptions. A term with no label is never suggested. Use the full name as the label, and keep abbreviations and other names as synonyms: "Systolic Blood Pressure", with the synonym "SBP". OntoDraft does this for the terms it drafts. The export holds synonyms as `skos:altLabel`, which the automatic search for links does not read.
 3. **Name your relationships.** A named relationship becomes a property. One you leave unnamed is exported as `rdfs:seeAlso`, which only says that two terms are related.
 4. **Review the draft.** Remove what the language model got wrong.
 
@@ -19,12 +19,17 @@ Your ontology does not become a data model. It supplies the terms a model links 
 4. Enter a short **Namespace Abbreviation**, such as `pumps`, and the same **Namespace URI** you used in OntoDraft.
 5. Under **Attach to project**, choose the project you will build in. A private ontology is searched only in the projects it is attached to.
 6. Leave **Public** off to keep it private.
+7. Check the abbreviation, namespace, description and organization before you click **Upload Ontology**. You cannot edit them afterwards. The organization is the one that owns or maintains the ontology, not the publisher of the documents you drafted it from.
 
 ## Build after you upload
 
-SDCStudio looks for links when it creates a component, so upload and attach the ontology **before** you build. A component you reuse from the catalog keeps the links it was published with.
+When SDCStudio builds a whole model, from an upload or through an AI assistant, it looks for a link for each new component, so upload and attach the ontology **before** you build. A component you reuse from the catalog keeps the links it was published with.
 
-There are three ways to build:
+A component you create by hand gets no link by itself. Save it as a draft, click **Edit**, and use **Suggest links** in the **Semantic Linking** step. Tick the links you want, click **Keep**, then save the component.
+
+Your settings in SDCStudio also affect which links you are offered, and in which order. In **Settings**, on the **Preferences** tab, **Ontologies in semantic linking** lists each ontology you can see. A new upload starts as **Normal**, with the same weight as the standard ontologies. Set it to **Preferred** to rank its terms higher, and check that it is not **Excluded**, because then it is never searched. The **Weights** on that tab say how much each setting counts. The closest match in meaning still comes first; the weights help choose which terms are compared, and decide between matches that are nearly equal. These settings are your own, so a teammate can be offered different links.
+
+There are three ways to build a whole model:
 
 | Starting from | Use |
 |---|---|

@@ -21,6 +21,7 @@ class GraphNode(BaseModel):
     node_type: Literal["class", "property", "individual"]
     properties: dict = Field(default_factory=dict)
     description: str = ""
+    synonyms: list[str] = Field(default_factory=list)
 
 
 class GraphEdge(BaseModel):
@@ -51,6 +52,7 @@ class ClassCreate(BaseModel):
     uri: str = Field(..., min_length=1)
     label: str = Field(..., min_length=1)
     description: str = ""
+    synonyms: list[str] = Field(default_factory=list)
     parent_uri: str | None = None
 
 
@@ -59,6 +61,7 @@ class ClassUpdate(BaseModel):
 
     label: str | None = None
     description: str | None = None
+    synonyms: list[str] | None = None
 
 
 class PropertyCreate(BaseModel):

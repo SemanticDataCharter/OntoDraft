@@ -64,6 +64,7 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
   // Edit state for selected node
   const [editLabel, setEditLabel] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [editSynonyms, setEditSynonyms] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   // Add class form state
@@ -81,6 +82,7 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
     if (node) {
       setEditLabel(node.label || "");
       setEditDescription(node.description || "");
+      setEditSynonyms((node.synonyms ?? []).join("\n"));
     }
   }, [node]);
 
@@ -111,6 +113,7 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
         payload: {
           label: editLabel.trim(),
           description: editDescription.trim() || undefined,
+          synonyms: editSynonyms.split("\n").map((s) => s.trim()).filter(Boolean),
         },
       });
       toast.success("Node updated");
@@ -221,6 +224,25 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
                 <p className="mt-0.5 text-sm font-medium">{node.label}</p>
               )}
             </div>
+
+            {/* Synonyms */}
+            {(editMode || node.synonyms?.length > 0) && (
+              <div>
+                <Label htmlFor="nodeSynonyms">Synonyms</Label>
+                {editMode ? (
+                  <Textarea
+                    id="nodeSynonyms"
+                    value={editSynonyms}
+                    onChange={(e) => setEditSynonyms(e.target.value)}
+                    placeholder="Abbreviations and other names, one per line"
+                    rows={2}
+                    className="mt-1"
+                  />
+                ) : (
+                  <p className="mt-0.5 text-sm text-muted-foreground">{node.synonyms.join(", ")}</p>
+                )}
+              </div>
+            )}
 
             {/* Description */}
             <div>
