@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.0.0] - Unreleased
+## [4.0.0] - 2026-12-29
 
 The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricles/ontosphere) 0.4.0 by Boris Villazón-Terrazas. Entries for 0.4.0 and earlier are OntoSphere's. The version starts at 4.0.0 because every tool in the Semantic Data Charter family carries the number of the reference model it belongs to, now SDC4.
 
@@ -22,7 +22,7 @@ The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricl
 - An import says what it left out, by kind and count, on the screen and in the API (`left_out`). A file that gives no classes and no properties is an error, and nothing is saved.
 - An import reads properties without a domain or a range, `owl:unionOf` domains and ranges, and datatype ranges. Annotation and datatype properties keep their type on export.
 - Synonyms. A drafted term has its full name as its label, and abbreviations and other names as synonyms: "Systolic Blood Pressure (SBP)" becomes "Systolic Blood Pressure" with the synonym "SBP". You can edit the synonyms of a class, search finds them, and exports and imports hold them as `skos:altLabel`. An import does not change the labels in your file.
-- Dark mode, with a switch at the bottom of the sidebar. It follows your system until you use the switch, and then remembers your choice in that browser.
+- Dark mode, with a button at the bottom of the sidebar. It follows your system until you use the button, and then remembers your choice in that browser.
 - Google Gemini as a language model provider, and base addresses that already hold a path, such as `https://api.openai.com/v1`.
 - `ONTODRAFT_CHUNK_SIZE`, with larger pieces by default (12,000 characters instead of 4,000), so a document takes about a third of the requests.
 - Tests against a real Apache AGE database, and a CI workflow that also runs the Quick Start.
