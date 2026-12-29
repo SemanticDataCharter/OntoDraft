@@ -85,7 +85,7 @@ def _ontology_to_read(ontology: Ontology) -> OntologyRead:
 @router.post("/", response_model=OntologyRead, status_code=status.HTTP_201_CREATED, include_in_schema=False)
 async def create_ontology(
     body: OntologyCreate,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> OntologyRead:
     user_id = await _get_default_user_id(session)
     ontology = Ontology(
@@ -122,7 +122,7 @@ async def create_ontology(
 )
 @router.get("/", response_model=list[OntologyRead], include_in_schema=False)
 async def list_ontologies(
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> list[OntologyRead]:
     user_id = await _get_default_user_id(session)
     result = await session.execute(
@@ -141,7 +141,7 @@ async def list_ontologies(
 )
 async def get_ontology(
     ontology_id: uuid.UUID,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> OntologyRead:
     ontology = await _get_ontology_or_404(ontology_id, session)
     return _ontology_to_read(ontology)
@@ -155,7 +155,7 @@ async def get_ontology(
 async def update_ontology(
     ontology_id: uuid.UUID,
     body: OntologyUpdate,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> OntologyRead:
     ontology = await _get_ontology_or_404(ontology_id, session)
     update_data = body.model_dump(exclude_unset=True)
@@ -180,7 +180,7 @@ async def update_ontology(
 )
 async def delete_ontology(
     ontology_id: uuid.UUID,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> StatusResponse:
     ontology = await _get_ontology_or_404(ontology_id, session)
     await session.delete(ontology)

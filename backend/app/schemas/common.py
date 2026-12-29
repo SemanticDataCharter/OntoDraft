@@ -33,6 +33,14 @@ class PaginatedResponse(BaseModel):
     page_size: int
 
 
+class LeftOutItem(BaseModel):
+    """One kind of content in an imported file that was not taken in."""
+
+    what: str
+    count: int
+    examples: list[str] = Field(default_factory=list)
+
+
 class ImportResult(BaseModel):
     """Result of a synchronous RDF import operation."""
 
@@ -40,4 +48,6 @@ class ImportResult(BaseModel):
     classes_imported: int
     properties_imported: int
     relationships_imported: int
+    already_present: int = 0
+    left_out: list[LeftOutItem] = Field(default_factory=list)
     message: str = ""

@@ -33,10 +33,15 @@ def _normalize_snapshot(snapshot: dict[str, Any]) -> tuple[list[dict], list[dict
     return _extract_from_jsonld(snapshot)
 
 
+def _synonyms(node: dict) -> list[str]:
+    """The synonyms of a snapshot node, in either format."""
+    return sorted(node.get("synonyms") or (node.get("properties") or {}).get("synonyms") or [])
+
+
 def _extract_from_jsonld(jsonld_data: dict) -> tuple[list[dict], list[dict]]:
     """Parse a JSON-LD snapshot via rdflib and return (nodes, edges)."""
     from rdflib import BNode, Graph as RdfGraph
-    from rdflib.namespace import OWL, RDF, RDFS
+    from rdflib.namespace import OWL, RDF, RDFS, SKOS
 
     g = RdfGraph()
     g.parse(data=json.dumps(jsonld_data), format="json-ld")
@@ -59,6 +64,7 @@ def _extract_from_jsonld(jsonld_data: dict) -> tuple[list[dict], list[dict]]:
             "uri": uri,
             "label": label,
             "description": description,
+            "synonyms": [str(o) for o in g.objects(subj, SKOS.altLabel)],
             "node_type": "class",
         })
 
@@ -108,6 +114,7 @@ def _extract_from_jsonld(jsonld_data: dict) -> tuple[list[dict], list[dict]]:
             "uri": uri,
             "label": label,
             "description": description,
+            "synonyms": [str(o) for o in g.objects(subj, SKOS.altLabel)],
             "node_type": "property",
         })
         if domain and range_val:
@@ -269,6 +276,9 @@ def compute_diff(
             new = b_node.get(field, "")
             if old != new:
                 changes[field] = {"old": old, "new": new}
+        old_names, new_names = _synonyms(a_node), _synonyms(b_node)
+        if old_names != new_names:
+            changes["synonyms"] = {"old": ", ".join(old_names), "new": ", ".join(new_names)}
         if changes:
             node_diffs.append(NodeDiff(
                 uri=uri,

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
+from typing import Annotated
+from urllib.parse import urlparse
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 
 # ---------------------------------------------------------------------------
@@ -13,12 +16,34 @@ from pydantic import BaseModel, ConfigDict, Field
 # ---------------------------------------------------------------------------
 
 
+def _check_namespace(value: str) -> str:
+    """Require an absolute http(s) namespace, ending in ``#`` or ``/``.
+
+    Term IRIs are the namespace plus a name, so a namespace without a
+    separator would run the two together. ``#`` is added when neither is there.
+    """
+    value = value.strip()
+    parsed = urlparse(value)
+    if (
+        parsed.scheme not in ("http", "https")
+        or not parsed.netloc
+        or re.search(r'[\s<>"{}|\\^`]', value)
+    ):
+        raise ValueError("The namespace must be a full http:// or https:// address.")
+    return value if value.endswith(("#", "/")) else value + "#"
+
+
+NamespaceUri = Annotated[
+    str, Field(min_length=1, max_length=2048), AfterValidator(_check_namespace)
+]
+
+
 class OntologyCreate(BaseModel):
     """Payload to create a new ontology."""
 
     name: str = Field(..., min_length=1, max_length=255)
     description: str = ""
-    namespace_uri: str = Field(..., min_length=1, max_length=2048)
+    namespace_uri: NamespaceUri
 
 
 class OntologyUpdate(BaseModel):
@@ -26,7 +51,7 @@ class OntologyUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
-    namespace_uri: str | None = Field(default=None, min_length=1, max_length=2048)
+    namespace_uri: NamespaceUri | None = None
 
 
 class OntologyRead(BaseModel):

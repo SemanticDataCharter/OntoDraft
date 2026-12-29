@@ -1,4 +1,4 @@
-"""OntoSphere ORM models – re-exported for convenience."""
+"""OntoDraft ORM models – re-exported for convenience."""
 
 from app.models.base import Base
 from app.models.ontology import (

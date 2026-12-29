@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -28,7 +29,8 @@ and entities from a text passage.
 
 For each entity you identify, return a JSON object with these fields:
 - "uri": a suggested URI fragment for the entity (PascalCase, no spaces)
-- "label": a human-readable label
+- "label": the full name, without abbreviations: "Global Positioning System", not "Global Positioning System (GPS)"
+- "synonyms": array of other names the text uses for exactly this entity, such as ["GPS"]; [] if there are none
 - "description": a one-sentence description of what this entity represents
 - "type": one of "class", "individual"
 - "parent": the URI fragment of a parent class if an obvious superclass exists, otherwise null
@@ -39,8 +41,8 @@ Only include entities that are clearly described in the text. Do not invent enti
 Example output:
 {
   "entities": [
-    {"uri": "Vehicle", "label": "Vehicle", "description": "A motorised means of transport.", "type": "class", "parent": null},
-    {"uri": "Car", "label": "Car", "description": "A four-wheeled passenger vehicle.", "type": "class", "parent": "Vehicle"}
+    {"uri": "Vehicle", "label": "Vehicle", "synonyms": [], "description": "A motorised means of transport.", "type": "class", "parent": null},
+    {"uri": "Car", "label": "Car", "synonyms": ["Automobile"], "description": "A four-wheeled passenger vehicle.", "type": "class", "parent": "Vehicle"}
   ]
 }"""
 
@@ -70,14 +72,14 @@ entities and properties that may contain duplicates, overlaps, and inconsistenci
 were extracted from multiple text chunks independently.
 
 Your job is to:
-1. Merge duplicate entities that refer to the same concept (even if labels differ slightly).
+1. Merge duplicate entities that refer to the same concept (even if labels differ slightly). Keep the full name as the label, and put abbreviations and the other names in "synonyms". A narrower or broader concept is not a synonym.
 2. Establish a coherent class hierarchy (set parent/child relationships).
 3. Remove clearly erroneous or redundant entries.
 4. Normalise URIs: use PascalCase for classes, camelCase for properties.
 5. If an "existing_classes" list is provided, prefer reusing those URIs where appropriate rather than creating new ones.
 
 Return a JSON object with three keys:
-- "classes": array of {uri, label, description, parent} objects
+- "classes": array of {uri, label, synonyms, description, parent} objects
 - "properties": array of {uri, label, domain, range, description} objects
 - "relationships": array of {source_uri, target_uri, type} where type is one of:
   SUBCLASS_OF, HAS_PROPERTY, DOMAIN, RANGE, EQUIVALENT_TO, RELATED_TO, DISJOINT_WITH
@@ -91,11 +93,44 @@ Be thorough but conservative: only include concepts with strong textual evidence
 # LLMClient
 # ---------------------------------------------------------------------------
 
+class LLMError(RuntimeError):
+    """The language model did not answer. The message is written for the user."""
+
+
+def _provider_message(resp: httpx.Response) -> str:
+    """Return the first line of what the provider said about an error."""
+    try:
+        data = resp.json()
+        if isinstance(data, list):  # Google wraps its errors in a list.
+            data = data[0]
+        message = data["error"]["message"]
+    except (ValueError, LookupError, TypeError):
+        message = resp.text
+    return str(message).strip()[:600]
+
+
+def _requested_wait(resp: httpx.Response) -> float | None:
+    """Return the seconds a rate-limited provider asks us to wait, if it says."""
+    header = resp.headers.get("retry-after", "")
+    if header.replace(".", "", 1).isdigit():
+        return float(header)
+    # Google puts it in the text: "Please retry in 11h23m6.9s."
+    match = re.search(r"retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?", resp.text)
+    if match and any(match.groups()):
+        hours, minutes, seconds = (float((g or "0").rstrip(".") or 0) for g in match.groups())
+        return hours * 3600 + minutes * 60 + seconds
+    return None
+
+
 class LLMClient:
     """Async client for OpenAI-compatible LLM APIs."""
 
     MAX_RETRIES = 3
     BASE_BACKOFF = 1.0  # seconds
+    # Rate limits are mostly per minute, so waiting them out saves the run.
+    RATE_LIMIT_RETRIES = 6
+    RATE_LIMIT_BACKOFF = 5.0  # seconds, doubled each time
+    RATE_LIMIT_MAX_WAIT = 120.0  # seconds; a longer limit ends the run
 
     def __init__(self) -> None:
         settings = get_settings()
@@ -118,7 +153,9 @@ class LLMClient:
         self._client = httpx.AsyncClient(
             base_url=self._api_base,
             headers=headers,
-            timeout=httpx.Timeout(120.0, connect=30.0),
+            # A model that thinks first can take minutes, and a request that
+            # times out is paid for and sent again.
+            timeout=httpx.Timeout(600.0, connect=30.0),
         )
 
     async def close(self) -> None:
@@ -157,17 +194,25 @@ class LLMClient:
         body: dict[str, Any] = {
             "model": self._model,
             "messages": messages,
-            "temperature": 0.1,
             "max_tokens": max_tokens if max_tokens is not None else self._max_tokens,
         }
-
-        if json_schema is not None:
-            body["response_format"] = {"type": "json_object"}
+        if self._provider == "anthropic":
+            # Claude refuses a low temperature and the json_object format, so
+            # the prompt alone asks for JSON.
+            if json_schema is not None:
+                messages[0]["content"] += "\n\nReply with the JSON object only."
+        else:
+            body["temperature"] = 0.1
+            if json_schema is not None:
+                body["response_format"] = {"type": "json_object"}
 
         endpoint = self._resolve_endpoint()
 
         last_exc: Exception | None = None
-        for attempt in range(1, self.MAX_RETRIES + 1):
+        attempt = 0
+        rate_limited = 0
+        while attempt < self.MAX_RETRIES:
+            attempt += 1
             try:
                 logger.debug(
                     "LLM request attempt %d/%d to %s (model=%s, max_tokens=%d)",
@@ -185,6 +230,15 @@ class LLMClient:
 
                 # Detect truncation via finish_reason
                 finish_reason = self._get_finish_reason(data)
+                if not content:
+                    raise LLMError(
+                        f"The language model gave an empty answer (reason: {finish_reason})."
+                        + (
+                            " Raise ONTODRAFT_LLM_MAX_TOKENS."
+                            if finish_reason == "length"
+                            else ""
+                        )
+                    )
                 logger.info(
                     "LLM response: %d chars, finish_reason=%s",
                     len(content),
@@ -205,8 +259,22 @@ class LLMClient:
             except httpx.HTTPStatusError as exc:
                 last_exc = exc
                 status = exc.response.status_code
-                # Retry on rate-limit or server errors
-                if status in (429, 500, 502, 503, 504):
+                if status == 429:
+                    rate_limited += 1
+                    attempt -= 1  # Counted apart from other errors.
+                    wait = _requested_wait(exc.response)
+                    if wait is None:
+                        wait = min(self.RATE_LIMIT_BACKOFF * 2 ** (rate_limited - 1), 60.0)
+                    if rate_limited > self.RATE_LIMIT_RETRIES or wait > self.RATE_LIMIT_MAX_WAIT:
+                        raise LLMError(
+                            "The language model's rate limit or quota is used up: "
+                            + _provider_message(exc.response)
+                        ) from exc
+                    logger.warning("LLM rate limit reached, waiting %.0fs", wait)
+                    await asyncio.sleep(wait + 0.5)
+                    continue
+                # Retry on server errors
+                if status in (500, 502, 503, 504):
                     wait = self.BASE_BACKOFF * (2 ** (attempt - 1))
                     logger.warning(
                         "LLM API returned %d, retrying in %.1fs (attempt %d/%d)",
@@ -217,7 +285,10 @@ class LLMClient:
                     )
                     await asyncio.sleep(wait)
                     continue
-                raise
+                raise LLMError(
+                    f"The language model refused the request ({status}): "
+                    + _provider_message(exc.response)
+                ) from exc
             except (httpx.RequestError, httpx.TimeoutException) as exc:
                 last_exc = exc
                 wait = self.BASE_BACKOFF * (2 ** (attempt - 1))
@@ -231,8 +302,8 @@ class LLMClient:
                 await asyncio.sleep(wait)
                 continue
 
-        raise RuntimeError(
-            f"LLM API call failed after {self.MAX_RETRIES} attempts"
+        raise LLMError(
+            f"The language model did not answer after {self.MAX_RETRIES} attempts: {last_exc}"
         ) from last_exc
 
     # ------------------------------------------------------------------
@@ -251,7 +322,7 @@ class LLMClient:
             domain_context: Optional description of the domain to guide extraction.
 
         Returns:
-            List of entity dicts with keys: uri, label, description, type, parent.
+            List of entity dicts with keys: uri, label, synonyms, description, type, parent.
         """
         user_prompt_parts = []
         if domain_context:
@@ -378,8 +449,11 @@ class LLMClient:
                 )
             logger.info("Azure endpoint resolved: %s%s", self._api_base, endpoint)
             return endpoint
-        # Standard OpenAI-compatible endpoint
-        endpoint = "/v1/chat/completions"
+        # Standard OpenAI-compatible endpoint. A base address that has a path
+        # (https://api.openai.com/v1, or Google's .../v1beta/openai) already says
+        # where the API is; a bare host gets the usual /v1.
+        has_path = bool(httpx.URL(self._api_base).path.strip("/"))
+        endpoint = "/chat/completions" if has_path else "/v1/chat/completions"
         logger.info("LLM endpoint resolved: %s%s", self._api_base, endpoint)
         return endpoint
 

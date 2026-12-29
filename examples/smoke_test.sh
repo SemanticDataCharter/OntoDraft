@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# examples/smoke_test.sh -- curl-based end-to-end smoke test for OntoSphere.
+# examples/smoke_test.sh -- curl-based end-to-end smoke test for OntoDraft.
 #
 # Usage:
 #   bash examples/smoke_test.sh [BASE_URL]

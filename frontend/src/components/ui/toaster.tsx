@@ -1,8 +1,12 @@
 import { Toaster as SonnerToaster } from "sonner";
+import { useTheme } from "@/lib/theme";
 
 export function Toaster() {
+  const theme = useTheme((state) => state.theme);
+
   return (
     <SonnerToaster
+      theme={theme}
       position="bottom-right"
       toastOptions={{
         classNames: {

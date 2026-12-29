@@ -1,4 +1,4 @@
-"""OntoSphere API -- aggregate router that includes all sub-routers.
+"""OntoDraft API -- aggregate router that includes all sub-routers.
 
 Collects all sub-routers and exposes a single ``api_router`` that
 :mod:`app.main` includes under the ``/api`` prefix.

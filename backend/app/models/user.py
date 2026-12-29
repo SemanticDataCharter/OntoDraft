@@ -9,7 +9,7 @@ from app.models.base import Base
 
 
 class User(Base):
-    """A registered OntoSphere user."""
+    """A registered OntoDraft user."""
 
     __tablename__ = "users"
 
@@ -27,7 +27,7 @@ class User(Base):
     )
 
     # Default seed user constants
-    DEFAULT_EMAIL: str = "admin@ontosphere.local"
+    DEFAULT_EMAIL: str = "admin@ontodraft.local"
     DEFAULT_DISPLAY_NAME: str = "Admin"
 
     def __repr__(self) -> str:

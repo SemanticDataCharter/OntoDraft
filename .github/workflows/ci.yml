@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: apache/age:release_PG16_1.5.0
+        env:
+          POSTGRES_USER: ontodraft
+          POSTGRES_PASSWORD: ontodraft
+          POSTGRES_DB: ontodraft
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ontodraft" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+        working-directory: backend
+      - run: pytest -v
+        working-directory: backend
+        env:
+          ONTODRAFT_TEST_DATABASE_URL: postgresql+asyncpg://ontodraft:ontodraft@localhost:5432/ontodraft
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  # The Quick Start in the README, as a new user runs it.
+  quick-start:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cp .env.example .env
+      - run: docker compose up --build -d
+      - name: Create an ontology
+        run: |
+          for _ in $(seq 60); do curl -sf localhost:8000/api/health && break; sleep 2; done
+          curl -sf -X POST localhost:8000/api/ontologies -H 'Content-Type: application/json' \
+            -d '{"name": "Pumps", "namespace_uri": "https://example.org/pumps#"}'
+          curl -sf -o /dev/null localhost:5173
+      - if: failure()
+        run: docker compose logs

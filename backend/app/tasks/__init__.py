@@ -1,4 +1,4 @@
-"""Celery application configuration for OntoSphere.
+"""Celery application configuration for OntoDraft.
 
 Provides the shared ``celery_app`` instance used by all task modules.
 """
@@ -9,7 +9,7 @@ from app.config import get_settings
 
 settings = get_settings()
 
-celery_app = Celery("ontosphere")
+celery_app = Celery("ontodraft")
 
 celery_app.config_from_object(
     {
@@ -23,10 +23,10 @@ celery_app.config_from_object(
         "task_track_started": True,
         "task_acks_late": True,
         "worker_prefetch_multiplier": 1,
-        "task_default_queue": "ontosphere",
+        "task_default_queue": "ontodraft",
         "include": ["app.tasks.processing"],
         "task_routes": {
-            "app.tasks.processing.process_ontology_task": {"queue": "ontosphere"},
+            "app.tasks.processing.process_ontology_task": {"queue": "ontodraft"},
         },
     }
 )

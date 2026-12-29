@@ -21,10 +21,15 @@ from app.schemas.graph import (
     GraphNode,
     RelationshipCreate,
 )
-from app.services.graph_service import GraphService
+from app.services.graph_service import (
+    DuplicateTermError,
+    GraphService,
+    resolve_address,
+)
 from app.services.graph_service import (
     GraphData as ServiceGraphData,
 )
+from app.utils.labels import clean_synonyms
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +65,9 @@ def _to_schema_graph(service_data: ServiceGraphData) -> GraphData:
             uri=n.uri,
             label=n.label,
             node_type=n.node_type or "class",
-            properties=n.properties or {},
+            properties={k: v for k, v in (n.properties or {}).items() if k not in ("edited", "synonyms")},
             description=n.description or "",
+            synonyms=n.synonyms,
         )
         for n in service_data.nodes
     ]
@@ -90,7 +96,7 @@ def _to_schema_graph(service_data: ServiceGraphData) -> GraphData:
 )
 async def get_graph(
     ontology_id: uuid.UUID,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> GraphData:
     await _get_ontology_or_404(ontology_id, session)
     try:
@@ -113,18 +119,24 @@ async def get_graph(
 async def add_class(
     ontology_id: uuid.UUID,
     body: ClassCreate,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> GraphNode:
-    await _get_ontology_or_404(ontology_id, session)
+    ontology = await _get_ontology_or_404(ontology_id, session)
+    uri = resolve_address(body.uri, ontology.namespace_uri)
     try:
         await GraphService.add_class(
             session,
             ontology_id,
-            uri=body.uri,
+            uri=uri,
             label=body.label,
             description=body.description,
-            parent_uri=body.parent_uri,
+            synonyms=body.synonyms,
+            parent_uri=resolve_address(body.parent_uri, ontology.namespace_uri)
+            if body.parent_uri
+            else None,
         )
+    except DuplicateTermError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -137,11 +149,12 @@ async def add_class(
             detail="Failed to add class.",
         )
     return GraphNode(
-        id=body.uri,
-        uri=body.uri,
+        id=uri,
+        uri=uri,
         label=body.label,
         node_type="class",
         description=body.description,
+        synonyms=clean_synonyms(body.synonyms, body.label),
     )
 
 
@@ -154,7 +167,7 @@ async def update_class(
     ontology_id: uuid.UUID,
     uri: str,
     body: ClassUpdate,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> GraphNode:
     await _get_ontology_or_404(ontology_id, session)
     decoded_uri = unquote(uri)
@@ -165,6 +178,7 @@ async def update_class(
             uri=decoded_uri,
             label=body.label,
             description=body.description,
+            synonyms=body.synonyms,
         )
     except KeyError:
         raise HTTPException(
@@ -190,6 +204,7 @@ async def update_class(
         label=body.label or "",
         node_type="class",
         description=body.description or "",
+        synonyms=clean_synonyms(body.synonyms, body.label or ""),
     )
 
 
@@ -201,7 +216,7 @@ async def update_class(
 async def delete_class(
     ontology_id: uuid.UUID,
     uri: str,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> StatusResponse:
     await _get_ontology_or_404(ontology_id, session)
     decoded_uri = unquote(uri)
@@ -232,7 +247,7 @@ async def delete_class(
 async def add_relationship(
     ontology_id: uuid.UUID,
     body: RelationshipCreate,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> StatusResponse:
     await _get_ontology_or_404(ontology_id, session)
     try:
@@ -243,6 +258,8 @@ async def add_relationship(
             target_uri=body.target_uri,
             rel_type=body.relationship_type,
         )
+    except DuplicateTermError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -270,7 +287,7 @@ async def delete_relationship(
     source_uri: str = Query(..., description="Source node URI"),
     target_uri: str = Query(..., description="Target node URI"),
     rel_type: str = Query(..., description="Relationship type"),
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> StatusResponse:
     await _get_ontology_or_404(ontology_id, session)
     try:

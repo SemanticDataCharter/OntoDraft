@@ -5,6 +5,49 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - 2026-12-29
+
+The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricles/ontosphere) 0.4.0 by Boris Villazón-Terrazas. Entries for 0.4.0 and earlier are OntoSphere's. The version starts at 4.0.0 because every tool in the Semantic Data Charter family carries the number of the reference model it belongs to, now SDC4.
+
+### Changed
+
+- Renamed from OntoSphere to OntoDraft: packages, user interface, database, queue and default graph. Environment variables start with `ONTODRAFT_` in place of `ONTOSPHERE_`. An OntoSphere database is not picked up; export its ontologies and import them.
+- You now choose the namespace. The wizard no longer fills one in, and the API requires a full `http://` or `https://` address. `#` is added when it ends in neither `#` nor `/`. The wizard warns about `example.org`, `.com` and `.net`.
+- The graph is an outline: each class with its properties and subclasses indented below it, in columns that fit the window. Boxes fit their labels. A term with several parents stands below one of them, and its other links are drawn as lines. In a large graph these lines are faint until you select a term. An edit keeps your place, and a search moves to what it finds.
+- Docker Compose publishes its ports on this machine only (`127.0.0.1`), because OntoDraft has no sign-in.
+
+### Added
+
+- Guide: [Upload your ontology to SDCStudio](docs/upload-to-sdcstudio.md).
+- An import says what it left out, by kind and count, on the screen and in the API (`left_out`). A file that gives no classes and no properties is an error, and nothing is saved.
+- An import reads properties without a domain or a range, `owl:unionOf` domains and ranges, and datatype ranges. Annotation and datatype properties keep their type on export.
+- Synonyms. A drafted term has its full name as its label, and abbreviations and other names as synonyms: "Systolic Blood Pressure (SBP)" becomes "Systolic Blood Pressure" with the synonym "SBP". You can edit the synonyms of a class, search finds them, and exports and imports hold them as `skos:altLabel`. An import does not change the labels in your file.
+- Dark mode, with a button at the bottom of the sidebar. It follows your system until you use the button, and then remembers your choice in that browser.
+- Google Gemini as a language model provider, and base addresses that already hold a path, such as `https://api.openai.com/v1`.
+- `ONTODRAFT_CHUNK_SIZE`, with larger pieces by default (12,000 characters instead of 4,000), so a document takes about a third of the requests.
+- Tests against a real Apache AGE database, and a CI workflow that also runs the Quick Start.
+
+### Fixed
+
+- One term per address. Adding documents, or importing again, completes a term that is there and never adds a second one or replaces its text. The editor refuses an address or a relationship that already exists.
+- Unnamed relationships were exported as one property that related all of their first terms to all of their second terms. Each pair is now an `rdfs:seeAlso`, and an import reads it back.
+- Validation reported errors for a property used between several pairs of classes.
+- The README said the side panel shows provenance. It does not yet.
+- The Anthropic provider failed with current Claude models, which refuse two of the fields that were sent.
+- A document that failed, for example at a rate limit, left an empty ontology marked Ready. The run now waits for short rate limits. When it cannot go on, the editor shows the provider's reason and a **Try again** button.
+- A run that failed could leave the ontology on Processing for good.
+- Restoring a version emptied the ontology. Versions now hold everything in the graph, and restoring puts it back.
+- A change is saved before the API answers. With current FastAPI versions it was saved after, so the editor could reload the old graph.
+- A description containing `$$`, or a name such as `$uri`, could not be saved, and the term was dropped.
+- A subclass link was lost when the language model listed the child before its parent, and a property was lost when it used a class from an earlier run.
+- The Quick Start: the backend stopped on the `CORS_ORIGINS` value in `.env.example`, and its database password was not the one Docker Compose set.
+- `npm run build` works, and the frontend packages have no known vulnerabilities (Vite 8, React Router 7). The Docker image installs the locked versions.
+- OWL export: a property used between several pairs of classes (for example several unnamed RELATED_TO edges, which all become `relatedTo`) now gets one `rdfs:domain` / `rdfs:range` with `owl:unionOf`. Several `rdfs:domain` triples mean the intersection of the classes in OWL.
+- OWL export: HAS_PROPERTY from a class to a property is now written as the property's `rdfs:domain`, not as `owl:hasKey`, which means something else and takes an RDF list. HAS_PROPERTY between two classes becomes an object property.
+- OWL export: properties with a datatype range (`range_datatype`, for example `xsd:float`) are now `owl:DatatypeProperty` with that `rdfs:range`. Before, they were exported as object properties and the datatype was dropped, because the graph read did not carry extra node properties.
+- The orphan-class check counts a class that is a member of a domain or range union as related.
+- The eight database tests run. They failed at setup on SQLite, which has no `public` schema and no `gen_random_uuid()`.
+
 ## [0.4.0] - 2026-05-25
 
 ### Added

@@ -27,6 +27,10 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
+class DocumentsFailedError(RuntimeError):
+    """No document could be read."""
+
+
 # ---------------------------------------------------------------------------
 # Redis helper for broadcasting progress to WebSocket subscribers
 # ---------------------------------------------------------------------------
@@ -56,24 +60,6 @@ def _publish_progress(
         r.close()
     except Exception as exc:
         logger.debug("Failed to publish progress: %s", exc)
-
-
-# ---------------------------------------------------------------------------
-# Helpers to run async code inside Celery's sync worker
-# ---------------------------------------------------------------------------
-
-def _run_async(coro):
-    """Run an async coroutine in a new event loop (safe for Celery workers)."""
-    try:
-        loop = asyncio.get_event_loop()
-        if loop.is_running():
-            # If already running (shouldn't happen in Celery), create a new loop
-            import concurrent.futures
-            with concurrent.futures.ThreadPoolExecutor() as pool:
-                return pool.submit(asyncio.run, coro).result()
-        return loop.run_until_complete(coro)
-    except RuntimeError:
-        return asyncio.run(coro)
 
 
 # ---------------------------------------------------------------------------
@@ -113,8 +99,7 @@ def process_ontology_task(self, ontology_id: str) -> dict:
     _publish_progress(ontology_id, "started", 0, "Processing started")
 
     try:
-        result = _run_async(_process_ontology_async(ontology_id))
-        return result
+        return asyncio.run(_process_or_record_error(ontology_id))
     except Exception as exc:
         logger.error(
             "Processing failed for ontology %s: %s\n%s",
@@ -122,16 +107,32 @@ def process_ontology_task(self, ontology_id: str) -> dict:
             exc,
             traceback.format_exc(),
         )
-        _run_async(_set_ontology_error(ontology_id, str(exc)))
         _publish_progress(ontology_id, "error", 0, str(exc))
         raise
+
+
+async def _process_or_record_error(ontology_id: str) -> dict:
+    """Process the documents. A failure is recorded before it is raised.
+
+    Both happen in one event loop, and the connections are closed with it:
+    a connection cannot be used from the loop of a later task.
+    """
+    from app.database import async_engine
+
+    try:
+        return await _process_ontology_async(ontology_id)
+    except Exception as exc:
+        await _set_ontology_error(ontology_id, str(exc))
+        raise
+    finally:
+        await async_engine.dispose()
 
 
 async def _process_ontology_async(ontology_id: str) -> dict:
     """Async implementation of the processing pipeline."""
     from sqlalchemy import select
 
-    from app.database import get_db
+    from app.database import async_session_factory
     from app.models.ontology import ConceptProvenance, Document, Ontology
     from app.services.document_service import chunk_text, parse_document
     from app.services.graph_service import GraphService
@@ -143,7 +144,7 @@ async def _process_ontology_async(ontology_id: str) -> dict:
     llm = LLMClient()
 
     try:
-        async for session in get_db():
+        async with async_session_factory() as session:
             # -------------------------------------------------------
             # 1. Set status to "processing"
             # -------------------------------------------------------
@@ -165,12 +166,12 @@ async def _process_ontology_async(ontology_id: str) -> dict:
             _publish_progress(ontology_id, "processing", 5, "Loading documents")
 
             # -------------------------------------------------------
-            # 2. Gather pending documents
+            # 2. Gather new documents, and those that failed before
             # -------------------------------------------------------
             doc_result = await session.execute(
                 select(Document).where(
                     Document.ontology_id == oid,
-                    Document.status == "pending",
+                    Document.status.in_(["pending", "error"]),
                 )
             )
             documents = list(doc_result.scalars().all())
@@ -193,6 +194,8 @@ async def _process_ontology_async(ontology_id: str) -> dict:
 
             all_entities: list[dict] = []
             all_properties: list[dict] = []
+            read_documents: list[UUID] = []
+            failures: list[str] = []
             total_docs = len(doc_snapshots) if doc_snapshots else 1
 
             # -------------------------------------------------------
@@ -212,8 +215,11 @@ async def _process_ontology_async(ontology_id: str) -> dict:
                     # 3a. Parse document text
                     text = parse_document(doc_info["file_path"], doc_info["content_type"])
 
+                    if not text.strip():
+                        raise ValueError("No text found. A scanned document needs OCR first.")
+
                     # 3b. Chunk text
-                    chunks = chunk_text(text, chunk_size=4000, overlap=200)
+                    chunks = chunk_text(text, chunk_size=settings.CHUNK_SIZE, overlap=200)
 
                     _publish_progress(
                         ontology_id,
@@ -268,10 +274,9 @@ async def _process_ontology_async(ontology_id: str) -> dict:
                     all_entities.extend(doc_entities)
                     all_properties.extend(doc_properties)
 
-                    # 3e. Mark document as processed
-                    doc_obj = await session.get(Document, doc_info["id"])
-                    if doc_obj:
-                        doc_obj.status = "processed"
+                    # The document counts as processed once its terms are in
+                    # the graph, so a later failure can be tried again.
+                    read_documents.append(doc_info["id"])
                     await session.commit()
 
                 except Exception as doc_exc:
@@ -281,6 +286,7 @@ async def _process_ontology_async(ontology_id: str) -> dict:
                         doc_exc,
                         exc_info=True,
                     )
+                    failures.append(f"{doc_info['filename']}: {doc_exc}")
                     # Rollback first — the transaction may be poisoned by a
                     # SQL error, which would make a bare commit() fail with
                     # InFailedSQLTransactionError.
@@ -298,6 +304,9 @@ async def _process_ontology_async(ontology_id: str) -> dict:
                             exc_info=True,
                         )
 
+            if failures and not read_documents:
+                raise DocumentsFailedError("; ".join(failures))
+
             # -------------------------------------------------------
             # 4. Assemble full ontology via LLM
             # -------------------------------------------------------
@@ -306,11 +315,13 @@ async def _process_ontology_async(ontology_id: str) -> dict:
             )
 
             existing_classes = await GraphService.get_class_uris(session, oid)
-            assembled = await llm.assemble_ontology(
-                entities=all_entities,
-                properties=all_properties,
-                existing_classes=existing_classes,
-            )
+            assembled: dict = {}
+            if all_entities:
+                assembled = await llm.assemble_ontology(
+                    entities=all_entities,
+                    properties=all_properties,
+                    existing_classes=existing_classes,
+                )
 
             # Log assembly provenance
             assembly_provenance = ConceptProvenance(
@@ -336,7 +347,14 @@ async def _process_ontology_async(ontology_id: str) -> dict:
             except Exception:
                 pass  # Graph may already exist
 
-            await GraphService.build_from_llm_output(session, oid, assembled)
+            built = await GraphService.build_from_llm_output(
+                session, oid, assembled, ont_namespace_uri,
+            )
+            for document_id in read_documents:
+                document = await session.get(Document, document_id)
+                if document:
+                    document.status = "processed"
+                    document.error_message = None
             await session.commit()
 
             # -------------------------------------------------------
@@ -376,7 +394,11 @@ async def _process_ontology_async(ontology_id: str) -> dict:
             await session.commit()
 
             _publish_progress(
-                ontology_id, "complete", 100, "Processing complete"
+                ontology_id, "complete", 100,
+                f"Processing complete: {built.created} new terms, "
+                f"{built.already_there} already there"
+                + (f", {len(built.skipped)} left out" if built.skipped else "")
+                + (f". Failed documents: {'; '.join(failures)}" if failures else ""),
             )
 
             logger.info("Ontology %s processing complete", ontology_id)
@@ -387,6 +409,10 @@ async def _process_ontology_async(ontology_id: str) -> dict:
                 "entities_extracted": len(all_entities),
                 "properties_extracted": len(all_properties),
                 "classes_assembled": len(assembled.get("classes", [])),
+                "terms_created": built.created,
+                "terms_already_there": built.already_there,
+                "left_out": built.skipped,
+                "failed_documents": failures,
                 "validation_conforms": validation_result.conforms,
                 "violations": len(validation_result.violations),
             }
@@ -395,18 +421,23 @@ async def _process_ontology_async(ontology_id: str) -> dict:
 
 
 async def _set_ontology_error(ontology_id: str, error_message: str) -> None:
-    """Set ontology status to error."""
-    from sqlalchemy import select
+    """Set the ontology to error, and its unprocessed documents with it."""
+    from sqlalchemy import select, update
 
-    from app.database import get_db
-    from app.models.ontology import Ontology
+    from app.database import async_session_factory
+    from app.models.ontology import Document, Ontology
 
     oid = UUID(ontology_id)
-    async for session in get_db():
+    async with async_session_factory() as session:
+        await session.execute(
+            update(Document)
+            .where(Document.ontology_id == oid, Document.status == "pending")
+            .values(status="error", error_message=error_message[:1000])
+        )
         result = await session.execute(
             select(Ontology).where(Ontology.id == oid)
         )
         ontology = result.scalar_one_or_none()
         if ontology:
             ontology.status = "error"
-            await session.commit()
+        await session.commit()

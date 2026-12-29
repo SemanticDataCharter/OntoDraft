@@ -1,8 +1,8 @@
 """Application configuration via environment variables.
 
 Uses pydantic-settings for validated, typed configuration. LLM-related fields
-can be set via ``ONTOSPHERE_``-prefixed environment variables (e.g.
-``ONTOSPHERE_LLM_API_KEY``) while all other fields use their exact field names
+can be set via ``ONTODRAFT_``-prefixed environment variables (e.g.
+``ONTODRAFT_LLM_API_KEY``) while all other fields use their exact field names
 (no prefix).
 """
 
@@ -11,16 +11,16 @@ from __future__ import annotations
 import json
 import re
 from functools import lru_cache
-from typing import ClassVar
+from typing import Annotated, ClassVar
 
 from pydantic import AliasChoices, Field, computed_field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Full application settings.
 
-    LLM fields accept both ``ONTOSPHERE_``-prefixed and unprefixed env vars
+    LLM fields accept both ``ONTODRAFT_``-prefixed and unprefixed env vars
     (prefixed takes precedence).  All other fields use their plain names.
     """
 
@@ -31,40 +31,48 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # -- LLM (accept ONTOSPHERE_-prefixed env vars) --
+    # -- LLM (accept ONTODRAFT_-prefixed env vars) --
     LLM_API_BASE: str = Field(
         default="https://api.openai.com/v1",
-        validation_alias=AliasChoices("ONTOSPHERE_LLM_API_BASE", "LLM_API_BASE"),
+        validation_alias=AliasChoices("ONTODRAFT_LLM_API_BASE", "LLM_API_BASE"),
     )
     LLM_API_KEY: str = Field(
         default="",
-        validation_alias=AliasChoices("ONTOSPHERE_LLM_API_KEY", "LLM_API_KEY"),
+        validation_alias=AliasChoices("ONTODRAFT_LLM_API_KEY", "LLM_API_KEY"),
     )
     LLM_MODEL: str = Field(
         default="gpt-4o",
-        validation_alias=AliasChoices("ONTOSPHERE_LLM_MODEL", "LLM_MODEL"),
+        validation_alias=AliasChoices("ONTODRAFT_LLM_MODEL", "LLM_MODEL"),
     )
     LLM_PROVIDER: str = Field(
         default="openai",
-        description="openai | azure | anthropic",
-        validation_alias=AliasChoices("ONTOSPHERE_LLM_PROVIDER", "LLM_PROVIDER"),
+        description="openai | azure | anthropic | google",
+        validation_alias=AliasChoices("ONTODRAFT_LLM_PROVIDER", "LLM_PROVIDER"),
     )
     LLM_API_VERSION: str = Field(
         default="2024-10-21",
         validation_alias=AliasChoices(
-            "ONTOSPHERE_LLM_API_VERSION", "LLM_API_VERSION"
+            "ONTODRAFT_LLM_API_VERSION", "LLM_API_VERSION"
         ),
     )
     LLM_MAX_TOKENS: int = Field(
         default=16384,
         validation_alias=AliasChoices(
-            "ONTOSPHERE_LLM_MAX_TOKENS", "LLM_MAX_TOKENS"
+            "ONTODRAFT_LLM_MAX_TOKENS", "LLM_MAX_TOKENS"
         ),
+    )
+
+    # Characters of a document sent in one request. Each piece takes two
+    # requests, so larger pieces help where requests are limited or slow.
+    CHUNK_SIZE: int = Field(
+        default=12000,
+        ge=1000,
+        validation_alias=AliasChoices("ONTODRAFT_CHUNK_SIZE", "CHUNK_SIZE"),
     )
 
     # -- Database --
     DATABASE_URL: str = (
-        "postgresql+asyncpg://ontosphere:ontosphere@localhost:5432/ontosphere"
+        "postgresql+asyncpg://ontodraft:ontodraft@localhost:5432/ontodraft"
     )
 
     # -- Redis / Celery --
@@ -74,7 +82,9 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "dev-secret-key-change-in-production"
 
     # -- CORS --
-    CORS_ORIGINS: list[str] = ["http://localhost:5173"]
+    # NoDecode: without it, pydantic-settings parses the variable as JSON before
+    # parse_cors runs, and a comma-separated value stops the application.
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
@@ -92,7 +102,7 @@ class Settings(BaseSettings):
     # -- Auto table creation --
     AUTO_CREATE_TABLES: bool = Field(
         default=True,
-        validation_alias=AliasChoices("ONTOSPHERE_AUTO_CREATE_TABLES", "AUTO_CREATE_TABLES"),
+        validation_alias=AliasChoices("ONTODRAFT_AUTO_CREATE_TABLES", "AUTO_CREATE_TABLES"),
     )
 
     # -- Uploads --
@@ -112,7 +122,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _validate_llm_provider(self) -> "Settings":
-        allowed = {"openai", "azure", "anthropic"}
+        allowed = {"openai", "azure", "anthropic", "google"}
         if self.LLM_PROVIDER not in allowed:
             raise ValueError(
                 f"LLM_PROVIDER must be one of {allowed}, got {self.LLM_PROVIDER!r}"

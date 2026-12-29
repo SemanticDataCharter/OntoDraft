@@ -13,9 +13,11 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import create_age_graph, execute_age_query
+from app.utils.labels import clean_synonyms, split_abbreviations
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +75,37 @@ def _sanitize_rel_type(rel_type: str) -> str:
     return sanitized
 
 
+XSD_NAMESPACE = "http://www.w3.org/2001/XMLSchema#"
+
+_ABSOLUTE_IRI = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*://|(urn|tag|info|did|ark|doi):)", re.IGNORECASE)
+
+
+def resolve_address(uri: str, namespace_uri: str) -> str:
+    """Return the full address of a term.
+
+    A language model answers with fragments (``Pump``), while the editor and an
+    import use full addresses. Without one form, the same term could be stored
+    twice and exported at one address with two labels. ``xsd:`` datatypes keep
+    their short form.
+    """
+    uri = uri.strip()
+    if uri.startswith(XSD_NAMESPACE):
+        return "xsd:" + uri[len(XSD_NAMESPACE):]
+    if not uri or uri.startswith("xsd:") or _ABSOLUTE_IRI.match(uri):
+        return uri
+    if not namespace_uri.endswith(("#", "/")):
+        namespace_uri += "#"
+    return namespace_uri + re.sub(r"\s+", "_", uri.lstrip("#"))
+
+
+class DuplicateTermError(ValueError):
+    """The address, or the relationship, is already in the ontology."""
+
+
+class MissingTermError(ValueError):
+    """A relationship names a term that is not in the ontology."""
+
+
 # ---------------------------------------------------------------------------
 # Data transfer objects
 # ---------------------------------------------------------------------------
@@ -84,6 +117,20 @@ class GraphNode:
     description: str = ""
     node_type: str = "class"  # class | property | individual
     properties: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def synonyms(self) -> list[str]:
+        """Other names of the term, kept in ``properties["synonyms"]``."""
+        return clean_synonyms(self.properties.get("synonyms"))
+
+
+def named_node(uri: str, label: str, synonyms: Any = None, **fields: Any) -> GraphNode:
+    """A term from a language model: abbreviations go from its label to its synonyms."""
+    label, short_names = split_abbreviations(label)
+    properties = dict(fields.pop("properties", None) or {})
+    if names := clean_synonyms([*short_names, *clean_synonyms(synonyms)], label):
+        properties["synonyms"] = names
+    return GraphNode(uri=uri, label=label, properties=properties, **fields)
 
 
 @dataclass
@@ -101,6 +148,24 @@ class GraphData:
     edges: list[GraphEdge] = field(default_factory=list)
 
 
+@dataclass
+class TermIndex:
+    """What a graph already holds, so that adding to it never doubles a term."""
+
+    nodes: dict[str, GraphNode] = field(default_factory=dict)
+    edges: set[tuple[str, str, str]] = field(default_factory=set)
+
+
+@dataclass
+class BuildResult:
+    """What adding a set of terms did to the graph."""
+
+    created: int = 0
+    already_there: int = 0
+    relationships: int = 0
+    skipped: list[str] = field(default_factory=list)
+
+
 # ---------------------------------------------------------------------------
 # GraphService
 # ---------------------------------------------------------------------------
@@ -112,6 +177,28 @@ class GraphService:
     def graph_name(ontology_id: UUID) -> str:
         """Derive the AGE graph name from the ontology UUID."""
         return f"ontology_{str(ontology_id).replace('-', '_')}"
+
+    @classmethod
+    async def lock(cls, session: AsyncSession, ontology_id: UUID) -> None:
+        """Hold other writers to this graph back until the transaction ends.
+
+        AGE has no unique constraint on a node's address, so "is it there?" and
+        "create it" must not interleave with another request or the worker.
+        """
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:name))"),
+            {"name": cls.graph_name(ontology_id)},
+        )
+
+    @classmethod
+    async def load_index(cls, session: AsyncSession, ontology_id: UUID) -> TermIndex:
+        """Lock the graph and read what it holds."""
+        await cls.lock(session, ontology_id)
+        graph = await cls.get_graph(session, ontology_id)
+        return TermIndex(
+            nodes={n.uri: n for n in graph.nodes},
+            edges={(e.source_uri, e.edge_type, e.target_uri) for e in graph.edges},
+        )
 
     # ------------------------------------------------------------------
     # Graph lifecycle
@@ -179,6 +266,12 @@ class GraphService:
                     label=props.get("label", ""),
                     description=props.get("description", ""),
                     node_type=node_type or "class",
+                    properties={
+                        k: v
+                        for k, v in props.items()
+                        if not k.startswith("_")
+                        and k not in ("uri", "label", "description", "node_type")
+                    },
                 )
             )
 
@@ -244,28 +337,182 @@ class GraphService:
         label: str,
         description: str = "",
         parent_uri: str | None = None,
+        synonyms: list[str] | None = None,
     ) -> None:
-        """Create a :Class node, optionally linking it via SUBCLASS_OF."""
-        name = cls.graph_name(ontology_id)
+        """Create a class at a new address, optionally under a parent class.
 
+        Raises:
+            DuplicateTermError: If a term already has this address.
+            MissingTermError: If the parent is not in the ontology.
+        """
+        await cls.lock(session, ontology_id)
+        if await cls.find_node(session, ontology_id, uri):
+            raise DuplicateTermError(f"A term already has the address {uri}")
+        if parent_uri and not await cls.find_node(session, ontology_id, parent_uri):
+            raise MissingTermError(f"The parent {parent_uri} is not in the ontology")
+
+        await cls._create_node(
+            session,
+            ontology_id,
+            GraphNode(
+                uri=uri,
+                label=label,
+                description=description,
+                properties={"synonyms": names} if (names := clean_synonyms(synonyms, label)) else {},
+            ),
+        )
+        if parent_uri:
+            await cls._create_edge(session, ontology_id, uri, parent_uri, "SUBCLASS_OF")
+
+    @classmethod
+    async def find_node(
+        cls, session: AsyncSession, ontology_id: UUID, uri: str
+    ) -> dict[str, Any] | None:
+        """Return the properties of the node at *uri*, or None."""
+        rows = await execute_age_query(
+            session,
+            cls.graph_name(ontology_id),
+            "MATCH (n {uri: $uri}) RETURN n",
+            params={"uri": uri},
+            columns="n agtype",
+        )
+        return _vertex_props(rows[0][0]) if rows else None
+
+    @classmethod
+    async def _create_node(
+        cls, session: AsyncSession, ontology_id: UUID, node: GraphNode
+    ) -> None:
+        values = {
+            "uri": node.uri,
+            "label": node.label,
+            "description": node.description,
+            "node_type": node.node_type,
+            **node.properties,
+        }
+        body = ", ".join(f"{key}: ${key}" for key in values)
         await execute_age_query(
             session,
-            name,
-            "CREATE (n:Class {uri: $uri, label: $label, description: $description, "
-            "node_type: 'class'})",
-            params={"uri": uri, "label": label, "description": description},
+            cls.graph_name(ontology_id),
+            f"CREATE (n:{node.node_type.capitalize()} {{{body}}})",
+            params=values,
         )
 
-        if parent_uri:
+    @classmethod
+    async def _create_edge(
+        cls,
+        session: AsyncSession,
+        ontology_id: UUID,
+        source_uri: str,
+        target_uri: str,
+        edge_type: str,
+        label: str | None = None,
+    ) -> None:
+        default_label = {"SUBCLASS_OF": "subClassOf"}.get(edge_type, edge_type.lower())
+        await execute_age_query(
+            session,
+            cls.graph_name(ontology_id),
+            f"MATCH (a {{uri: $source_uri}}), (b {{uri: $target_uri}}) "
+            f"CREATE (a)-[r:{edge_type} {{label: $label}}]->(b)",
+            params={
+                "source_uri": source_uri,
+                "target_uri": target_uri,
+                "label": label or default_label,
+            },
+        )
+
+    # ------------------------------------------------------------------
+    # Adding many terms
+    # ------------------------------------------------------------------
+
+    @classmethod
+    async def merge_node(
+        cls,
+        session: AsyncSession,
+        ontology_id: UUID,
+        index: TermIndex,
+        node: GraphNode,
+    ) -> str:
+        """Add a term, or complete the one that already has its address.
+
+        Text that is there is never replaced, and a term a person edited is
+        left as it is, even where they cleared the text.
+
+        Returns:
+            ``"created"``, ``"present"``, or ``"conflict"`` when the address
+            belongs to another kind of term.
+        """
+        present = index.nodes.get(node.uri)
+        if present is None:
+            await cls._create_node(session, ontology_id, node)
+            index.nodes[node.uri] = node
+            return "created"
+        if present.node_type != node.node_type:
+            return "conflict"
+
+        fill = {} if present.properties.get("edited") else {
+            name: value
+            for name, value in (("label", node.label), ("description", node.description))
+            if value and not getattr(present, name)
+        }
+        fill_properties = {
+            name: value for name, value in node.properties.items()
+            if name not in present.properties
+        }
+        # Another document may use another name for the same term.
+        if node.synonyms and not present.properties.get("edited"):
+            names = clean_synonyms([*present.synonyms, *node.synonyms], present.label or node.label)
+            if names != present.synonyms:
+                fill_properties["synonyms"] = names
+            else:
+                fill_properties.pop("synonyms", None)
+        else:
+            fill_properties.pop("synonyms", None)
+        if any(s == node.uri and t == "RANGE" for s, t, _ in index.edges):
+            fill_properties.pop("range_datatype", None)  # Its range is a class.
+        if fill or fill_properties:
+            values = {**fill, **fill_properties}
             await execute_age_query(
                 session,
-                name,
-                "MATCH (child:Class {uri: $child_uri}), (parent:Class {uri: $parent_uri}) "
-                "CREATE (child)-[r:SUBCLASS_OF {label: 'subClassOf'}]->(parent)",
-                params={"child_uri": uri, "parent_uri": parent_uri},
+                cls.graph_name(ontology_id),
+                "MATCH (n {uri: $uri}) SET "
+                + ", ".join(f"n.{name} = ${name}" for name in values),
+                params={"uri": node.uri, **values},
             )
+            for name, value in fill.items():
+                setattr(present, name, value)
+            present.properties.update(fill_properties)
+        return "present"
 
-        logger.debug("Added class '%s' to graph '%s'", uri, name)
+    @classmethod
+    async def merge_edge(
+        cls,
+        session: AsyncSession,
+        ontology_id: UUID,
+        index: TermIndex,
+        source_uri: str,
+        target_uri: str,
+        rel_type: str,
+        label: str | None = None,
+    ) -> str:
+        """Add a relationship once.
+
+        Returns:
+            ``"created"``, ``"present"``, ``"missing"`` when one of the two
+            terms is not in the ontology, or ``"conflict"`` when a property
+            that holds a datatype is given a class as its range.
+        """
+        edge = (source_uri, _sanitize_rel_type(rel_type), target_uri)
+        if edge in index.edges:
+            return "present"
+        if source_uri not in index.nodes or target_uri not in index.nodes:
+            return "missing"
+        if edge[1] == "RANGE" and "range_datatype" in index.nodes[source_uri].properties:
+            return "conflict"
+        await cls._create_edge(
+            session, ontology_id, source_uri, target_uri, edge[1], label
+        )
+        index.edges.add(edge)
+        return "created"
 
     @classmethod
     async def update_class(
@@ -275,6 +522,7 @@ class GraphService:
         uri: str,
         label: str | None = None,
         description: str | None = None,
+        synonyms: list[str] | None = None,
     ) -> None:
         """Update properties on an existing :Class node."""
         name = cls.graph_name(ontology_id)
@@ -287,9 +535,14 @@ class GraphService:
         if description is not None:
             set_clauses.append("n.description = $description")
             params["description"] = description
+        if synonyms is not None:
+            set_clauses.append("n.synonyms = $synonyms")
+            params["synonyms"] = clean_synonyms(synonyms, label or "")
 
         if not set_clauses:
             return
+        # Text a person wrote is not completed or replaced from documents.
+        set_clauses.append("n.edited = true")
 
         cypher = (
             f"MATCH (n:Class {{uri: $uri}}) SET {', '.join(set_clauses)}"
@@ -315,63 +568,6 @@ class GraphService:
         logger.debug("Deleted class '%s' from graph '%s'", uri, name)
 
     # ------------------------------------------------------------------
-    # Write operations -- Properties
-    # ------------------------------------------------------------------
-
-    @classmethod
-    async def add_property(
-        cls,
-        session: AsyncSession,
-        ontology_id: UUID,
-        uri: str,
-        label: str,
-        domain_uri: str,
-        range_uri: str,
-        description: str = "",
-    ) -> None:
-        """Create a :Property node with DOMAIN and RANGE edges."""
-        name = cls.graph_name(ontology_id)
-
-        # Create the property node
-        await execute_age_query(
-            session,
-            name,
-            "CREATE (p:Property {uri: $uri, label: $label, description: $description, "
-            "node_type: 'property'})",
-            params={"uri": uri, "label": label, "description": description},
-        )
-
-        # DOMAIN edge: Property -> domain class
-        await execute_age_query(
-            session,
-            name,
-            "MATCH (p:Property {uri: $prop_uri}), (c:Class {uri: $domain_uri}) "
-            "CREATE (p)-[r:DOMAIN {label: 'domain'}]->(c)",
-            params={"prop_uri": uri, "domain_uri": domain_uri},
-        )
-
-        # RANGE edge: Property -> range class (only if range is not an XSD datatype)
-        if not range_uri.startswith("xsd:"):
-            await execute_age_query(
-                session,
-                name,
-                "MATCH (p:Property {uri: $prop_uri}), (c:Class {uri: $range_uri}) "
-                "CREATE (p)-[r:RANGE {label: 'range'}]->(c)",
-                params={"prop_uri": uri, "range_uri": range_uri},
-            )
-        else:
-            # Store datatype range as a node property
-            await execute_age_query(
-                session,
-                name,
-                "MATCH (p:Property {uri: $prop_uri}) "
-                "SET p.range_datatype = $range_uri",
-                params={"prop_uri": uri, "range_uri": range_uri},
-            )
-
-        logger.debug("Added property '%s' to graph '%s'", uri, name)
-
-    # ------------------------------------------------------------------
     # Write operations -- Relationships
     # ------------------------------------------------------------------
 
@@ -389,31 +585,25 @@ class GraphService:
         Any alphanumeric/underscore relationship type is accepted.
         The type is sanitized (uppercased, special chars replaced with
         underscores) before being used as a Cypher edge label.
-        """
-        name = cls.graph_name(ontology_id)
-        safe_type = _sanitize_rel_type(rel_type)
 
-        cypher = (
-            f"MATCH (a {{uri: $source_uri}}), (b {{uri: $target_uri}}) "
-            f"CREATE (a)-[r:{safe_type} {{label: $label}}]->(b)"
-        )
-        await execute_age_query(
+        Raises:
+            DuplicateTermError: If the relationship already exists.
+            MissingTermError: If one of the two terms is not in the ontology.
+        """
+        safe_type = _sanitize_rel_type(rel_type)
+        await cls.lock(session, ontology_id)
+        for uri in (source_uri, target_uri):
+            if not await cls.find_node(session, ontology_id, uri):
+                raise MissingTermError(f"{uri} is not in the ontology")
+        rows = await execute_age_query(
             session,
-            name,
-            cypher,
-            params={
-                "source_uri": source_uri,
-                "target_uri": target_uri,
-                "label": safe_type.lower(),
-            },
+            cls.graph_name(ontology_id),
+            f"MATCH (a {{uri: $source_uri}})-[r:{safe_type}]->(b {{uri: $target_uri}}) RETURN r",
+            params={"source_uri": source_uri, "target_uri": target_uri},
         )
-        logger.debug(
-            "Added relationship %s -> %s [%s] in graph '%s'",
-            source_uri,
-            target_uri,
-            safe_type,
-            name,
-        )
+        if rows:
+            raise DuplicateTermError("These two terms already have this relationship")
+        await cls._create_edge(session, ontology_id, source_uri, target_uri, safe_type)
 
     @classmethod
     async def delete_relationship(
@@ -456,102 +646,102 @@ class GraphService:
         session: AsyncSession,
         ontology_id: UUID,
         assembled: dict,
-    ) -> None:
-        """Populate the graph from the LLM assembly output.
+        namespace_uri: str,
+    ) -> BuildResult:
+        """Add the LLM assembly output to the graph.
 
         *assembled* is expected to have keys ``classes``, ``properties``,
         and ``relationships`` as produced by ``LLMClient.assemble_ontology``.
+        A term that is already there is completed, never added again. What
+        cannot be added is named in the result.
         """
-        name = cls.graph_name(ontology_id)
-        classes: list[dict] = assembled.get("classes", [])
-        properties: list[dict] = assembled.get("properties", [])
-        relationships: list[dict] = assembled.get("relationships", [])
+        index = await cls.load_index(session, ontology_id)
+        result = BuildResult()
 
-        # 1. Create all class nodes
-        class_uris: set[str] = set()
-        errors: int = 0
-        for cls_data in classes:
-            uri = cls_data.get("uri", "")
-            if not uri:
+        def address(value: Any) -> str:
+            return resolve_address(value, namespace_uri) if isinstance(value, str) else ""
+
+        async def add_node(node: GraphNode) -> bool:
+            outcome = await cls.merge_node(session, ontology_id, index, node)
+            if outcome == "conflict":
+                result.skipped.append(
+                    f"{node.node_type} {node.uri}: another kind of term has this address"
+                )
+            elif outcome == "created":
+                result.created += 1
+            else:
+                result.already_there += 1
+            return outcome != "conflict"
+
+        async def add_edge(source: str, target: str, rel_type: str) -> None:
+            outcome = await cls.merge_edge(
+                session, ontology_id, index, source, target, rel_type
+            )
+            if outcome == "missing":
+                result.skipped.append(
+                    f"relationship {source} {rel_type} {target}: a term is missing"
+                )
+            elif outcome == "conflict":
+                result.skipped.append(
+                    f"range {target} of {source}: the property holds a datatype"
+                )
+            elif outcome == "created":
+                result.relationships += 1
+
+        # 1. All classes first: a class may name a parent that comes later.
+        classes = [
+            c for c in assembled.get("classes") or [] if isinstance(c, dict) and address(c.get("uri"))
+        ]
+        parents: list[tuple[str, str]] = []
+        for data in classes:
+            uri = address(data["uri"])
+            node = named_node(
+                uri=uri,
+                label=str(data.get("label") or data["uri"]),
+                synonyms=data.get("synonyms"),
+                description=data.get("description") or "",
+            )
+            if await add_node(node) and address(data.get("parent")):
+                parents.append((uri, address(data["parent"])))
+        for child, parent in parents:
+            await add_edge(child, parent, "SUBCLASS_OF")
+
+        # 2. Properties, with their domain and range
+        for data in assembled.get("properties") or []:
+            if not isinstance(data, dict) or not address(data.get("uri")):
                 continue
-            try:
-                await cls.add_class(
-                    session,
-                    ontology_id,
-                    uri=uri,
-                    label=cls_data.get("label", uri),
-                    description=cls_data.get("description", ""),
-                    parent_uri=cls_data.get("parent"),
-                )
-                class_uris.add(uri)
-            except Exception as exc:
-                errors += 1
-                logger.error(
-                    "Failed to add class %r to graph %r: %s",
-                    uri,
-                    name,
-                    exc,
-                )
-
-        # 2. Create property nodes with DOMAIN/RANGE edges
-        for prop_data in properties:
-            uri = prop_data.get("uri", "")
-            domain_uri = prop_data.get("domain", "")
-            range_uri = prop_data.get("range", "")
-            if not uri or not domain_uri:
+            uri, domain, range_ = (address(data.get(k)) for k in ("uri", "domain", "range"))
+            node = named_node(
+                uri=uri,
+                label=str(data.get("label") or data["uri"]),
+                synonyms=data.get("synonyms"),
+                description=data.get("description") or "",
+                node_type="property",
+                properties={"range_datatype": range_} if range_.startswith("xsd:") else {},
+            )
+            if not await add_node(node):
                 continue
-            # Only create if domain exists in the graph
-            if domain_uri in class_uris:
-                try:
-                    await cls.add_property(
-                        session,
-                        ontology_id,
-                        uri=uri,
-                        label=prop_data.get("label", uri),
-                        domain_uri=domain_uri,
-                        range_uri=range_uri,
-                        description=prop_data.get("description", ""),
-                    )
-                except Exception as exc:
-                    errors += 1
-                    logger.error(
-                        "Failed to add property %r (domain=%r) to graph %r: %s",
-                        uri,
-                        domain_uri,
-                        name,
-                        exc,
-                    )
+            if domain:
+                await add_edge(uri, domain, "DOMAIN")
+            if range_ and not range_.startswith("xsd:"):
+                await add_edge(uri, range_, "RANGE")
 
-        # 3. Create explicit relationships
-        for rel_data in relationships:
-            source_uri = rel_data.get("source_uri", "")
-            target_uri = rel_data.get("target_uri", "")
-            rel_type = rel_data.get("type", "")
-            if not source_uri or not target_uri or not rel_type:
+        # 3. Explicit relationships
+        for data in assembled.get("relationships") or []:
+            if not isinstance(data, dict):
                 continue
-            try:
-                await cls.add_relationship(
-                    session,
-                    ontology_id,
-                    source_uri=source_uri,
-                    target_uri=target_uri,
-                    rel_type=rel_type,
-                )
-            except Exception as exc:
-                errors += 1
-                logger.warning(
-                    "Skipping relationship %s -> %s [%s] in graph %r: %s",
-                    source_uri,
-                    target_uri,
-                    rel_type,
-                    name,
-                    exc,
-                )
+            source, target = address(data.get("source_uri")), address(data.get("target_uri"))
+            if source and target and data.get("type"):
+                await add_edge(source, target, str(data["type"]))
 
+        for reason in result.skipped:
+            logger.warning("Left out of ontology %s: %s", ontology_id, reason)
         logger.info(
-            "Built graph from LLM output: %d classes, %d properties, %d relationships (%d errors)",
-            len(classes),
-            len(properties),
-            len(relationships),
-            errors,
+            "Built graph from LLM output: %d new terms, %d already there, "
+            "%d relationships, %d left out",
+            result.created,
+            result.already_there,
+            result.relationships,
+            len(result.skipped),
         )
+        return result

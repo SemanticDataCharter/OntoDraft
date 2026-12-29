@@ -55,7 +55,7 @@ class ValidationResult:
 async def validate_ontology(
     session: AsyncSession,
     ontology_id: UUID,
-    namespace_uri: str = "http://example.org/ontology#",
+    namespace_uri: str,
 ) -> ValidationResult:
     """Validate an ontology graph against SHACL shapes.
 

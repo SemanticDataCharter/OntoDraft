@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.export_service import export_ontology
-from app.services.graph_service import GraphService
+from app.services.graph_service import GraphEdge, GraphNode, GraphService
 
 logger = logging.getLogger(__name__)
 
@@ -45,8 +45,7 @@ async def create_ontology(
         user_id=user_id,
         name=data.name,
         description=getattr(data, "description", None) or "",
-        namespace_uri=getattr(data, "namespace_uri", None)
-        or f"http://ontosphere.io/ontologies/{data.name.lower().replace(' ', '_')}#",
+        namespace_uri=data.namespace_uri,
         status="draft",
     )
     session.add(ontology)
@@ -194,22 +193,12 @@ async def create_version(
     latest = result.scalar_one_or_none()
     next_version = (latest.version_number + 1) if latest else 1
 
-    # Export current graph as JSON-LD
-    try:
-        jsonld_str = await export_ontology(
-            session,
-            ontology_id,
-            fmt="jsonld",
-            namespace_uri=ontology.namespace_uri,
-        )
-        snapshot = json.loads(jsonld_str) if isinstance(jsonld_str, str) else jsonld_str
-    except Exception as exc:
-        logger.error("Failed to export JSON-LD for version snapshot: %s", exc)
-        # Fall back to a plain JSON export
-        json_str = await export_ontology(
+    # The plain JSON export holds everything in the graph. JSON-LD does not.
+    snapshot = json.loads(
+        await export_ontology(
             session, ontology_id, fmt="json", namespace_uri=ontology.namespace_uri,
         )
-        snapshot = json.loads(json_str) if isinstance(json_str, str) else json_str
+    )
 
     version = OntologyVersion(
         ontology_id=ontology_id,
@@ -282,22 +271,27 @@ async def rollback_version(
     if not snapshot:
         raise ValueError(f"Version {version_id} has no snapshot data")
 
-    # Drop and recreate the graph
-    await GraphService.drop_graph(session, ontology_id)
-    await GraphService.create_graph(session, ontology_id)
-
-    # Rebuild from snapshot
-    # The snapshot may be JSON-LD (from rdflib) or our plain JSON format.
-    # If it has "nodes" and "edges" keys, it is our custom format.
+    # Read the snapshot before anything is deleted.
     if isinstance(snapshot, dict) and "nodes" in snapshot:
-        await _rebuild_from_json(session, ontology_id, snapshot)
-    elif isinstance(snapshot, dict):
-        # Assume it is a JSON-LD document: re-parse via rdflib and
-        # re-extract nodes/edges.  For simplicity, store the graph
-        # data in the expected format when creating versions.
-        await _rebuild_from_jsonld(session, ontology_id, snapshot)
+        nodes, edges = _read_json_snapshot(snapshot)
     else:
-        logger.warning("Unknown snapshot format for version %s", version_id)
+        nodes, edges = _read_jsonld_snapshot(snapshot)
+    if not nodes:
+        raise ValueError(f"Version {version_id} holds no terms; nothing was changed")
+
+    await GraphService.create_graph(session, ontology_id)
+    await GraphService.lock(session, ontology_id)
+    await GraphService.drop_graph(session, ontology_id)
+    index = await GraphService.load_index(session, ontology_id)
+    if index.nodes:
+        raise RuntimeError("The graph could not be cleared")
+    for node in nodes:
+        await GraphService.merge_node(session, ontology_id, index, node)
+    for edge in edges:
+        await GraphService.merge_edge(
+            session, ontology_id, index,
+            edge.source_uri, edge.target_uri, edge.edge_type, edge.label or None,
+        )
 
     logger.info(
         "Rolled back ontology %s to version %s (v%d)",
@@ -307,114 +301,40 @@ async def rollback_version(
     )
 
 
-async def _rebuild_from_json(
-    session: AsyncSession,
-    ontology_id: UUID,
-    data: dict,
-) -> None:
-    """Rebuild the graph from a plain JSON snapshot (nodes + edges)."""
-    nodes = data.get("nodes", [])
-    edges = data.get("edges", [])
-
-    # Create nodes
-    for node in nodes:
-        uri = node.get("uri", "")
-        node_type = node.get("node_type", "class")
-        if node_type == "class":
-            await GraphService.add_class(
-                session,
-                ontology_id,
-                uri=uri,
-                label=node.get("label", ""),
-                description=node.get("description", ""),
-            )
-        elif node_type == "property":
-            # Properties will be reconnected via edges below
-            await GraphService.add_property(
-                session,
-                ontology_id,
-                uri=uri,
-                label=node.get("label", ""),
-                domain_uri="",
-                range_uri="",
-                description=node.get("description", ""),
-            )
-
-    # Create edges
-    for edge in edges:
-        source = edge.get("source_uri", "")
-        target = edge.get("target_uri", "")
-        edge_type = edge.get("edge_type", "")
-        if source and target and edge_type:
-            try:
-                await GraphService.add_relationship(
-                    session, ontology_id, source, target, edge_type,
-                )
-            except ValueError:
-                logger.debug(
-                    "Skipping edge %s->%s [%s] during rollback",
-                    source, target, edge_type,
-                )
+def _read_json_snapshot(data: dict) -> tuple[list[GraphNode], list[GraphEdge]]:
+    """Read a plain JSON snapshot (nodes + edges)."""
+    nodes = [
+        GraphNode(
+            uri=n.get("uri", ""),
+            label=n.get("label", ""),
+            description=n.get("description", ""),
+            node_type=n.get("node_type") or "class",
+            properties=n.get("properties") or {},
+        )
+        for n in data.get("nodes", [])
+    ]
+    edges = [
+        GraphEdge(
+            source_uri=e.get("source_uri", ""),
+            target_uri=e.get("target_uri", ""),
+            edge_type=e.get("edge_type", ""),
+            label=e.get("label", ""),
+        )
+        for e in data.get("edges", [])
+    ]
+    return nodes, edges
 
 
-async def _rebuild_from_jsonld(
-    session: AsyncSession,
-    ontology_id: UUID,
-    jsonld_data: dict,
-) -> None:
-    """Rebuild the graph from a JSON-LD snapshot.
+def _read_jsonld_snapshot(data: dict | list) -> tuple[list[GraphNode], list[GraphEdge]]:
+    """Read a JSON-LD snapshot, as versions before 4.0.0 stored them."""
+    from rdflib import Graph as RdfGraph
 
-    Parses the JSON-LD via rdflib and extracts OWL classes and properties.
-    """
+    from app.services.import_service import read_ontology
+
     try:
-        from rdflib import Graph as RdfGraph
-        from rdflib.namespace import OWL, RDF, RDFS
-
-        g = RdfGraph()
-        g.parse(data=json.dumps(jsonld_data), format="json-ld")
-
-        # Extract classes
-        for subj in g.subjects(RDF.type, OWL.Class):
-            uri = str(subj)
-            label = str(g.value(subj, RDFS.label, default=""))
-            description = str(g.value(subj, RDFS.comment, default=""))
-            await GraphService.add_class(
-                session, ontology_id, uri=uri, label=label, description=description,
-            )
-
-        # Extract subclass relationships
-        for subj, obj in g.subject_objects(RDFS.subClassOf):
-            await GraphService.add_relationship(
-                session, ontology_id, str(subj), str(obj), "SUBCLASS_OF",
-            )
-
-        # Extract equivalentClass relationships
-        for subj, obj in g.subject_objects(OWL.equivalentClass):
-            await GraphService.add_relationship(
-                session, ontology_id, str(subj), str(obj), "EQUIVALENT_TO",
-            )
-
-        # Extract disjointWith relationships
-        for subj, obj in g.subject_objects(OWL.disjointWith):
-            await GraphService.add_relationship(
-                session, ontology_id, str(subj), str(obj), "DISJOINT_WITH",
-            )
-
-        # Extract properties
-        for subj in g.subjects(RDF.type, OWL.ObjectProperty):
-            uri = str(subj)
-            label = str(g.value(subj, RDFS.label, default=""))
-            description = str(g.value(subj, RDFS.comment, default=""))
-            domain = str(g.value(subj, RDFS.domain, default=""))
-            range_val = str(g.value(subj, RDFS.range, default=""))
-            if domain and range_val:
-                await GraphService.add_property(
-                    session, ontology_id,
-                    uri=uri, label=label,
-                    domain_uri=domain, range_uri=range_val,
-                    description=description,
-                )
-
+        parsed = read_ontology(RdfGraph().parse(data=json.dumps(data), format="json-ld"))
     except Exception as exc:
-        logger.error("Failed to rebuild graph from JSON-LD: %s", exc, exc_info=True)
         raise ValueError(f"Could not parse JSON-LD snapshot: {exc}") from exc
+    return list(parsed.nodes.values()), [
+        GraphEdge(source_uri=s, target_uri=t, edge_type=kind) for s, kind, t in parsed.edges
+    ]

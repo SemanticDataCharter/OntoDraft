@@ -11,7 +11,7 @@ import edgehandles from "cytoscape-edgehandles";
 
 // Register the extension once
 let registered = false;
-function ensureRegistered(cy: typeof import("cytoscape").default) {
+function ensureRegistered(cy: typeof import("cytoscape")) {
   if (!registered) {
     try {
       cy.use(edgehandles);
@@ -46,7 +46,7 @@ export interface ConnectionToolOptions {
  */
 export function createConnectionTool(
   cy: Core,
-  cytoscape: typeof import("cytoscape").default,
+  cytoscape: typeof import("cytoscape"),
   options: ConnectionToolOptions,
 ): IConnectionTool {
   ensureRegistered(cytoscape);

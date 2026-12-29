@@ -1,4 +1,4 @@
-"""Declarative base with common columns for all OntoSphere models.
+"""Declarative base with common columns for all OntoDraft models.
 
 Every model that inherits from :class:`Base` automatically receives:
 
@@ -20,7 +20,7 @@ from sqlalchemy.orm import (
 
 
 class Base(DeclarativeBase):
-    """Shared declarative base for all OntoSphere ORM models."""
+    """Shared declarative base for all OntoDraft ORM models."""
 
     __abstract__ = True
     metadata = MetaData(schema="public")

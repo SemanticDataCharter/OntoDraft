@@ -121,9 +121,10 @@ export function useUploadDocuments(ontologyId: string) {
   });
 }
 
-export function useDocuments(ontologyId: string) {
+/** Pass the ontology's status to read the documents again when it changes. */
+export function useDocuments(ontologyId: string, status?: Ontology["status"]) {
   return useQuery<Document[]>({
-    queryKey: keys.documents(ontologyId),
+    queryKey: [...keys.documents(ontologyId), status],
     queryFn: async () => {
       const { data } = await apiClient.get<Document[]>(
         `/ontologies/${ontologyId}/documents`,

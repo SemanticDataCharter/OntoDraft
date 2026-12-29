@@ -3,25 +3,25 @@
 @prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
-@prefix onto:  <http://ontosphere.io/shapes#> .
+@prefix onto:  <urn:ontodraft:shapes:> .
 
 # ==========================================================================
-# Base SHACL shapes for OntoSphere ontology validation
+# Base SHACL shapes for OntoDraft ontology validation
 # ==========================================================================
 
 # --------------------------------------------------------------------------
-# Shape 1: Every owl:Class must have an rdfs:label
+# Shape 1: Every owl:Class must have an rdfs:label, except an unnamed one,
+#          such as the union of classes in the domain of a property
 # --------------------------------------------------------------------------
 onto:ClassLabelShape
     a sh:NodeShape ;
     sh:targetClass owl:Class ;
-    sh:property [
-        sh:path rdfs:label ;
-        sh:minCount 1 ;
-        sh:datatype xsd:string ;
-        sh:severity sh:Violation ;
-        sh:message "Every owl:Class must have at least one rdfs:label." ;
-    ] .
+    sh:or (
+        [ sh:nodeKind sh:BlankNode ]
+        [ sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:datatype xsd:string ] ]
+    ) ;
+    sh:severity sh:Violation ;
+    sh:message "Every owl:Class must have at least one rdfs:label." .
 
 # --------------------------------------------------------------------------
 # Shape 2: Every owl:ObjectProperty must have rdfs:domain and rdfs:range
@@ -101,6 +101,28 @@ onto:NoOrphanClassShape
         [
             sh:property [
                 sh:path [ sh:inversePath rdfs:range ] ;
+                sh:minCount 1 ;
+            ]
+        ]
+        # Is a member of a union used as the domain or range of some property
+        [
+            sh:property [
+                sh:path (
+                    [ sh:inversePath rdf:first ]
+                    [ sh:zeroOrMorePath [ sh:inversePath rdf:rest ] ]
+                    [ sh:inversePath owl:unionOf ]
+                    [ sh:alternativePath (
+                        [ sh:inversePath rdfs:domain ]
+                        [ sh:inversePath rdfs:range ]
+                    ) ]
+                ) ;
+                sh:minCount 1 ;
+            ]
+        ]
+        # Is related to another class, in either direction
+        [
+            sh:property [
+                sh:path [ sh:alternativePath ( rdfs:seeAlso [ sh:inversePath rdfs:seeAlso ] ) ] ;
                 sh:minCount 1 ;
             ]
         ]

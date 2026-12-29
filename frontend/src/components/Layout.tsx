@@ -3,6 +3,7 @@ import { Outlet, NavLink } from "react-router-dom";
 import { Brain, Home, Plus, Settings, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import ThemeSwitch from "@/components/ThemeSwitch";
 
 const navItems = [
   { to: "/", label: "Dashboard", icon: Home },
@@ -33,7 +34,7 @@ export default function Layout() {
         <div className="flex h-16 items-center gap-2 border-b px-6">
           <Brain className="h-7 w-7 text-primary" />
           <span className="text-xl font-bold tracking-tight text-foreground">
-            OntoSphere
+            OntoDraft
           </span>
         </div>
 
@@ -61,10 +62,11 @@ export default function Layout() {
         </nav>
 
         {/* Footer */}
-        <div className="border-t p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="space-y-2 border-t p-4">
+          <ThemeSwitch />
+          <div className="flex items-center gap-2 px-3 text-xs text-muted-foreground">
             <Settings className="h-3.5 w-3.5" />
-            <span>OntoSphere v0.1.0</span>
+            <span>OntoDraft v4.0.0</span>
           </div>
         </div>
       </aside>
@@ -86,7 +88,7 @@ export default function Layout() {
           </Button>
           <div className="ml-3 flex items-center gap-2">
             <Brain className="h-5 w-5 text-primary" />
-            <span className="font-semibold">OntoSphere</span>
+            <span className="font-semibold">OntoDraft</span>
           </div>
         </header>
 
