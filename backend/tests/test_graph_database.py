@@ -7,6 +7,7 @@ skipped without it: SQLite, which the other tests use, has no graph.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import uuid
 
@@ -16,7 +17,7 @@ from httpx import ASGITransport, AsyncClient
 from rdflib import Graph
 from rdflib.compare import isomorphic
 from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.database import get_db
@@ -239,3 +240,103 @@ async def test_the_editor_cannot_double_a_term_or_a_relationship(ontology_id, cl
     assert (await client.post(f"{base}/relationships", json=edge)).status_code == 409
     edge["target_uri"] = NS + "Nowhere"
     assert (await client.post(f"{base}/relationships", json=edge)).status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# Processing documents
+# ---------------------------------------------------------------------------
+
+
+class FakeModel:
+    """Finds a pump in every document, and fails where it is told to."""
+
+    fail_on = ""
+    fail_assembly = False
+    assembled = 0
+
+    async def extract_entities(self, text, domain_context=""):
+        if FakeModel.fail_on and FakeModel.fail_on in text:
+            raise RuntimeError("quota used up")
+        return [{"uri": "Pump", "label": "Pump", "description": "Moves a fluid."}]
+
+    async def extract_properties(self, text, entities):
+        return []
+
+    async def assemble_ontology(self, entities, properties, existing_classes=None):
+        FakeModel.assembled += 1
+        if FakeModel.fail_assembly:
+            raise RuntimeError("assembly failed")
+        return {"classes": entities, "properties": [], "relationships": []}
+
+    async def close(self):
+        pass
+
+
+@pytest_asyncio.fixture()
+async def process(db, ontology_id, monkeypatch, tmp_path):
+    from app.models.ontology import Document
+    from app.tasks import processing
+
+    # The task runs in its own thread and event loop, as in the worker.
+    engine = create_async_engine(URL)
+    monkeypatch.setattr("app.database.async_engine", engine)
+    monkeypatch.setattr(
+        "app.database.async_session_factory", async_sessionmaker(engine, expire_on_commit=False)
+    )
+    monkeypatch.setattr("app.services.llm_service.LLMClient", FakeModel)
+    monkeypatch.setattr(processing, "_publish_progress", lambda *a: None)
+    monkeypatch.setattr(FakeModel, "fail_on", "")
+    monkeypatch.setattr(FakeModel, "fail_assembly", False)
+
+    async def run(**texts):
+        for name, content in texts.items():
+            path = tmp_path / f"{name}.txt"
+            path.write_text(content)
+            db.add(Document(
+                ontology_id=ontology_id, filename=path.name, content_type="text/plain",
+                file_path=str(path), file_size=len(content), status="pending",
+            ))
+        await db.commit()
+        await asyncio.to_thread(
+            processing.process_ontology_task.apply, args=[str(ontology_id)]
+        )
+        rows = await db.execute(
+            select(Document.filename, Document.status, Document.error_message)
+            .where(Document.ontology_id == ontology_id).order_by(Document.filename)
+        )
+        status = await db.scalar(select(Ontology.status).where(Ontology.id == ontology_id))
+        return status, [tuple(r) for r in rows]
+
+    return run
+
+
+async def test_a_failed_document_is_an_error_and_can_be_tried_again(process, db, ontology_id):
+    FakeModel.fail_on = "pump"
+    assert await process(a="a pump") == ("error", [("a.txt", "error", "quota used up")])
+    assert (await contents(db, ontology_id))[0] == {}
+
+    FakeModel.fail_on = ""
+    assert await process() == ("ready", [("a.txt", "processed", None)])
+    assert "Pump" in (await contents(db, ontology_id))[0]
+
+
+async def test_one_failed_document_does_not_stop_the_others(process, db, ontology_id):
+    FakeModel.fail_on = "bad"
+    status, documents = await process(a="a pump", b="a bad pump")
+    assert status == "ready"
+    assert documents == [("a.txt", "processed", None), ("b.txt", "error", "quota used up")]
+    assert "Pump" in (await contents(db, ontology_id))[0]
+
+
+async def test_a_failed_assembly_can_be_tried_again(process, db, ontology_id):
+    FakeModel.fail_assembly = True
+    assert await process(a="a pump") == ("error", [("a.txt", "error", "assembly failed")])
+    FakeModel.fail_assembly = False
+    assert await process() == ("ready", [("a.txt", "processed", None)])
+    assert "Pump" in (await contents(db, ontology_id))[0]
+
+
+async def test_a_document_without_text_says_so(process):
+    status, documents = await process(a="  \n ")
+    assert status == "error"
+    assert "OCR" in documents[0][2]

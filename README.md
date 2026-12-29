@@ -20,7 +20,9 @@ The draft is a starting point. A person who knows the subject should review ever
 
 ### Document-to-Ontology Pipeline
 
-Upload PDF, Word, text or Markdown files and let LLMs (Azure OpenAI, OpenAI, or Anthropic) extract entities, properties, and relationships with full provenance tracking. Processing runs asynchronously via Celery workers with real-time progress updates over WebSocket.
+Upload PDF, Word, text or Markdown files and let LLMs (Azure OpenAI, OpenAI, Anthropic, or Google) extract entities, properties, and relationships with full provenance tracking. Processing runs asynchronously via Celery workers with real-time progress updates over WebSocket.
+
+Each 12,000 characters, about four pages, takes two requests to the model, and each run takes one more. A free plan may allow only a few requests a day. If a document fails, the editor says why and you can try it again.
 
 ### Visual Graph Editing
 
@@ -90,7 +92,7 @@ The Turtle file works in any tool that reads OWL. One use is [SDCStudio](https:/
 |----------------|---------|------------------------------------|
 | Docker         | 20.10+  | Required                           |
 | Docker Compose | 2.0+    | Required                           |
-| LLM API key   | --      | Azure OpenAI, OpenAI, or Anthropic |
+| LLM API key   | --      | Azure OpenAI, OpenAI, Anthropic, or Google |
 
 ### Setup
 
@@ -131,7 +133,7 @@ docker compose down -v     # stop, wipe data
 | Backend    | Python 3.11, FastAPI, SQLAlchemy 2.0 (async), Pydantic v2|
 | Database   | PostgreSQL 16 + Apache AGE (graph queries)                |
 | Queue      | Redis + Celery                                            |
-| LLM        | Azure OpenAI / OpenAI / Anthropic (pluggable)             |
+| LLM        | Azure OpenAI / OpenAI / Anthropic / Google (pluggable)    |
 | Export     | RDFLib (Turtle, JSON-LD, RDF/XML)                         |
 | Validation | pyshacl (SHACL shapes)                                    |
 
@@ -173,10 +175,11 @@ All configuration is via environment variables. Copy `.env.example` to `.env` an
 
 | Variable                       | Default       | Description                            |
 |--------------------------------|---------------|----------------------------------------|
-| `ONTODRAFT_LLM_PROVIDER`     | `azure`       | `openai`, `azure`, or `anthropic`      |
-| `ONTODRAFT_LLM_API_BASE`     | --            | Base URL for the LLM API               |
+| `ONTODRAFT_LLM_PROVIDER`     | `azure`       | `openai`, `azure`, `anthropic` or `google` |
+| `ONTODRAFT_LLM_API_BASE`     | --            | Base URL for the LLM API. For Google: `https://generativelanguage.googleapis.com/v1beta/openai`. For Anthropic: `https://api.anthropic.com/v1` |
 | `ONTODRAFT_LLM_API_KEY`      | --            | API key for the LLM provider           |
 | `ONTODRAFT_LLM_MODEL`        | `gpt-4o`      | Model / deployment name                |
+| `ONTODRAFT_CHUNK_SIZE`       | `12000`       | Characters of a document sent in one request |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `ontodraft` | Database that Docker Compose creates and uses |
 | `DATABASE_URL`                 | local database | Async SQLAlchemy connection string, only without Docker |
 | `REDIS_URL`                    | `redis://redis:6379/0` | Redis for Celery and pub/sub  |

@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models.ontology import Ontology, OntologyStatus
+from app.models.ontology import DocumentStatus, Ontology, OntologyStatus
 from app.schemas.common import TaskStatus
 
 logger = logging.getLogger(__name__)
@@ -57,6 +57,12 @@ async def start_processing(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Upload at least one document before processing.",
+        )
+
+    if all(d.status == DocumentStatus.PROCESSED for d in ontology.documents):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Every document has been processed. Upload a new one first.",
         )
 
     # Mark the ontology as processing
@@ -117,7 +123,10 @@ async def get_processing_status(
             task_id="",
             status=ont_status,
             progress=0,
-            message="Processing failed.",
+            message="; ".join(
+                f"{d.filename}: {d.error_message}" for d in ontology.documents if d.error_message
+            )
+            or "Processing failed.",
         )
 
     if ontology.status == OntologyStatus.READY:
@@ -125,7 +134,11 @@ async def get_processing_status(
             task_id="",
             status=ont_status,
             progress=100,
-            message="Processing complete.",
+            message=(
+                "Processing complete, but some documents failed."
+                if any(d.error_message for d in ontology.documents)
+                else "Processing complete."
+            ),
         )
 
     # DRAFT or any other status

@@ -20,11 +20,16 @@ The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricl
 - Guide: [Upload your ontology to SDCStudio](docs/upload-to-sdcstudio.md).
 - An import says what it left out, by kind and count, on the screen and in the API (`left_out`). A file that gives no classes and no properties is an error, and nothing is saved.
 - An import reads properties without a domain or a range, `owl:unionOf` domains and ranges, and datatype ranges. Annotation and datatype properties keep their type on export.
+- Google Gemini as a language model provider, and base addresses that already hold a path, such as `https://api.openai.com/v1`.
+- `ONTODRAFT_CHUNK_SIZE`, with larger pieces by default (12,000 characters instead of 4,000), so a document takes about a third of the requests.
 - Tests against a real Apache AGE database, and a CI workflow that also runs the Quick Start.
 
 ### Fixed
 
 - One term per address. Adding documents, or importing again, completes a term that is there and never adds a second one or replaces its text. The editor refuses an address or a relationship that already exists.
+- The Anthropic provider failed with current Claude models, which refuse two of the fields that were sent.
+- A document that failed, for example at a rate limit, left an empty ontology marked Ready. The run now waits for short rate limits. When it cannot go on, the editor shows the provider's reason and a **Try again** button.
+- A run that failed could leave the ontology on Processing for good.
 - Restoring a version emptied the ontology. Versions now hold everything in the graph, and restoring puts it back.
 - A change is saved before the API answers. With current FastAPI versions it was saved after, so the editor could reload the old graph.
 - A description containing `$$`, or a name such as `$uri`, could not be saved, and the term was dropped.

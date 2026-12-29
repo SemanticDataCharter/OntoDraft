@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     )
     LLM_PROVIDER: str = Field(
         default="openai",
-        description="openai | azure | anthropic",
+        description="openai | azure | anthropic | google",
         validation_alias=AliasChoices("ONTODRAFT_LLM_PROVIDER", "LLM_PROVIDER"),
     )
     LLM_API_VERSION: str = Field(
@@ -60,6 +60,14 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices(
             "ONTODRAFT_LLM_MAX_TOKENS", "LLM_MAX_TOKENS"
         ),
+    )
+
+    # Characters of a document sent in one request. Each piece takes two
+    # requests, so larger pieces help where requests are limited or slow.
+    CHUNK_SIZE: int = Field(
+        default=12000,
+        ge=1000,
+        validation_alias=AliasChoices("ONTODRAFT_CHUNK_SIZE", "CHUNK_SIZE"),
     )
 
     # -- Database --
@@ -114,7 +122,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _validate_llm_provider(self) -> "Settings":
-        allowed = {"openai", "azure", "anthropic"}
+        allowed = {"openai", "azure", "anthropic", "google"}
         if self.LLM_PROVIDER not in allowed:
             raise ValueError(
                 f"LLM_PROVIDER must be one of {allowed}, got {self.LLM_PROVIDER!r}"

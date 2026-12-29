@@ -22,6 +22,7 @@ import type { GraphMenuActions } from "@/components/graph/GraphContextMenu";
 import Toolbar from "@/components/Toolbar";
 import GraphViewer from "@/components/GraphViewer";
 import NodePanel from "@/components/NodePanel";
+import FailedDocumentsBanner from "@/components/FailedDocumentsBanner";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
 import ConnectionBanner from "@/components/ConnectionBanner";
 import AddClassDialog from "@/components/AddClassDialog";
@@ -101,7 +102,7 @@ export default function OntologyEditor() {
     if (!current || current === prev) return;
 
     if (current === "ready") {
-      toast.success("Ontology processing complete!");
+      toast.success(taskStatus?.message ?? "Processing complete.");
       void queryClient.invalidateQueries({ queryKey: queryKeys.detail(ontologyId!) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.graph(ontologyId!) });
     } else if (current === "error") {
@@ -391,6 +392,8 @@ export default function OntologyEditor() {
         undoDescription={undoDescription}
         redoDescription={redoDescription}
       />
+
+      <FailedDocumentsBanner ontologyId={ontologyId!} status={ontology.status} />
 
       {/* Main Content Area */}
       <div className="relative flex flex-1 overflow-hidden">
