@@ -37,7 +37,15 @@ There are three ways to build a whole model:
 | A database, CSV or JSON files, with an AI assistant | [SDC Agents](https://github.com/SemanticDataCharter/SDC_Agents) |
 | An application you are building, with an AI assistant | [sdcmodeler](https://github.com/Axius-SDC/sdcmodeler) |
 
-SDC Agents builds in your current project in SDCStudio, so attach the ontology to that project. It also publishes the model in the same step, and a published component cannot change. To review the links before anything is published, build from an upload in the SDCStudio web application instead.
+SDC Agents builds in your current project in SDCStudio, so attach the ontology to that project. Unless you ask for a draft, it also publishes the model in the same step, and a published component cannot change.
+
+To review the links before anything is published, ask the assistant to build a **draft**. This needs SDC Agents 4.11.0 or later. You then check the draft, correct it and publish it in SDCStudio:
+
+- Each new component's links are in its own form, where you can also use **Suggest links**.
+- The model has links of its own. Check them on the model's page, under **Edit**.
+- Correct the draft instead of building it again. Another build makes, and charges for, another model.
+
+[Build a draft to check first](https://github.com/SemanticDataCharter/SDC_Agents/blob/main/docs/user/workflows.md#workflow-1b-build-a-draft-to-check-first) in the SDC Agents documentation has the steps and the cost. Drafts need SDCStudio 4.37.21 or later, and changing the model's own links needs 4.37.25. You can also build from an upload in the SDCStudio web application and review the links there.
 
 ## Private terms in public models
 
