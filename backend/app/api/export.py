@@ -63,7 +63,7 @@ async def export_ontology_route(
     format: Literal["owl", "ttl", "jsonld", "json"] = Query(
         "jsonld", description="Export format"
     ),
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> Response:
     ontology = await _get_ontology_or_404(ontology_id, session)
 

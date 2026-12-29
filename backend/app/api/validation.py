@@ -73,7 +73,7 @@ def _to_schema_result(svc: ServiceValidationResult) -> ValidationResult:
 )
 async def validate_ontology_route(
     ontology_id: uuid.UUID,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> ValidationResult:
     ontology = await _get_ontology_or_404(ontology_id, session)
 

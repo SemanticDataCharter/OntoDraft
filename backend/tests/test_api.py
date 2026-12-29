@@ -96,3 +96,12 @@ async def test_get_ontology_api(async_client: AsyncClient):
     data = response.json()
     assert data["id"] == ontology_id
     assert data["name"] == "Fetch Me"
+
+
+def test_changes_are_saved_before_the_response():
+    """FastAPI's default scope would commit after the response is sent."""
+    from pathlib import Path
+
+    routes = "".join(p.read_text() for p in (Path(__file__).parents[1] / "app/api").glob("*.py"))
+    assert 'Depends(get_db, scope="function")' in routes
+    assert "Depends(get_db)" not in routes

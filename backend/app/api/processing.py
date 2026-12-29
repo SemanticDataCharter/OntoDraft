@@ -42,7 +42,7 @@ async def _get_ontology_or_404(
 )
 async def start_processing(
     ontology_id: uuid.UUID,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> TaskStatus:
     ontology = await _get_ontology_or_404(ontology_id, session)
 
@@ -86,7 +86,7 @@ async def start_processing(
 )
 async def get_processing_status(
     ontology_id: uuid.UUID,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> TaskStatus:
     ontology = await _get_ontology_or_404(ontology_id, session)
 

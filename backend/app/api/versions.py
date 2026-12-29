@@ -54,7 +54,7 @@ async def _get_ontology_or_404(
 @router.get("/", response_model=list[OntologyVersionRead], include_in_schema=False)
 async def list_ontology_versions(
     ontology_id: uuid.UUID,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> list[OntologyVersionRead]:
     await _get_ontology_or_404(ontology_id, session)
 
@@ -80,7 +80,7 @@ async def list_ontology_versions(
 async def create_ontology_version(
     ontology_id: uuid.UUID,
     body: OntologyVersionCreate,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> OntologyVersionRead:
     await _get_ontology_or_404(ontology_id, session)
 
@@ -104,7 +104,7 @@ async def create_ontology_version(
 async def rollback_ontology_version(
     ontology_id: uuid.UUID,
     version_id: uuid.UUID,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> StatusResponse:
     await _get_ontology_or_404(ontology_id, session)
 
@@ -148,7 +148,7 @@ async def diff_versions(
     ontology_id: uuid.UUID,
     version_a_id: uuid.UUID,
     version_b_id: uuid.UUID,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> DiffResult:
     await _get_ontology_or_404(ontology_id, session)
 

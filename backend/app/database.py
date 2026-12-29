@@ -47,6 +47,10 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """FastAPI dependency that provides an async database session.
 
     The session is committed on success and rolled back on exception.
+
+    Use it as ``Depends(get_db, scope="function")``. With FastAPI's default
+    scope the commit runs after the response is sent: the client reads old data
+    if it asks again at once, and never hears of a commit that failed.
     """
     async with async_session_factory() as session:
         try:
@@ -153,8 +157,17 @@ def _cypher_literal(value: Any) -> str:
         return "true" if value else "false"
     if isinstance(value, (int, float)):
         return str(value)
-    # Everything else → single-quoted Cypher string with escaping.
-    escaped = str(value).replace("\\", "\\\\").replace("'", "\\'")
+    # Everything else → single-quoted Cypher string with escaping.  ``$`` is
+    # written as an escape because the query travels inside ``$$ … $$``: a text
+    # holding ``$$`` would otherwise end the query early.  PostgreSQL text
+    # cannot hold a NUL, which some PDFs produce.
+    escaped = (
+        str(value)
+        .replace("\x00", "")
+        .replace("\\", "\\\\")
+        .replace("'", "\\'")
+        .replace("$", "\\u0024")
+    )
     return f"'{escaped}'"
 
 
@@ -163,14 +176,16 @@ def _interpolate_cypher(cypher: str, params: dict[str, Any] | None) -> str:
 
     AGE does not support native bind parameters inside the ``$$ … $$``
     dollar-quoted Cypher string, so values must be embedded directly.
-    Keys are replaced longest-first to avoid ``$uri`` matching inside
-    ``$uri_prefix``.
+    All placeholders are replaced in one pass, so a value that itself contains
+    ``$label`` or ``$uri`` is left alone.
     """
     if not params:
         return cypher
-    for key in sorted(params, key=len, reverse=True):
-        cypher = cypher.replace(f"${key}", _cypher_literal(params[key]))
-    return cypher
+    return re.sub(
+        r"\$(\w+)",
+        lambda m: _cypher_literal(params[m[1]]) if m[1] in params else m[0],
+        cypher,
+    )
 
 
 async def execute_age_query(
@@ -196,16 +211,18 @@ async def execute_age_query(
     """
     resolved_cypher = _interpolate_cypher(cypher, params)
     try:
-        await session.execute(text("LOAD 'age';"))
-        await session.execute(text(_AGE_SEARCH_PATH))
+        # A savepoint, so that a failed query does not undo the work already
+        # done in this transaction.
+        async with session.begin_nested():
+            await session.execute(text("LOAD 'age';"))
+            await session.execute(text(_AGE_SEARCH_PATH))
 
-        sql = f"SELECT * FROM cypher('{graph_name}', $$ {resolved_cypher} $$) AS ({columns});"
-        # Escape :word patterns (e.g. Cypher [:RANGE]) that SQLAlchemy's
-        # text() would misinterpret as SQL bind parameters.  The lookbehind
-        # skips word-chars and colons so n:Class and :: casts are untouched.
-        sql = re.sub(r"(?<![\w:]):(\w+)", r"\:\1", sql)
-        result = await session.execute(text(sql))
-        rows = result.fetchall()
+            sql = f"SELECT * FROM cypher('{graph_name}', $$ {resolved_cypher} $$) AS ({columns});"
+            # Sent as it is: text() would read ``:word`` in a description, or a
+            # Cypher ``[:RANGE]``, as a bind parameter.
+            connection = await session.connection()
+            result = await connection.exec_driver_sql(sql)
+            rows = list(result.fetchall())
         logger.debug(
             "AGE query on graph %r returned %d row(s).", graph_name, len(rows)
         )
@@ -218,5 +235,4 @@ async def execute_age_query(
             params,
             exc_info=True,
         )
-        await session.rollback()
         raise

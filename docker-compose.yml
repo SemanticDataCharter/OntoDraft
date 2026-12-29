@@ -1,18 +1,16 @@
 services:
   postgres:
     image: apache/age:release_PG16_1.5.0
-    # If PG16_latest is unavailable on your Docker Hub, try:
-    # image: apache/age:release_PG16_1.5.0
     ports:
       - "127.0.0.1:5432:5432"
     environment:
-      POSTGRES_USER: ontodraft
-      POSTGRES_PASSWORD: ontodraft
-      POSTGRES_DB: ontodraft
+      POSTGRES_USER: ${POSTGRES_USER:-ontodraft}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ontodraft}
+      POSTGRES_DB: ${POSTGRES_DB:-ontodraft}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ontodraft -d ontodraft"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ontodraft} -d ${POSTGRES_DB:-ontodraft}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -34,6 +32,7 @@ services:
     env_file:
       - .env
     environment:
+      DATABASE_URL: &database_url postgresql+asyncpg://${POSTGRES_USER:-ontodraft}:${POSTGRES_PASSWORD:-ontodraft}@postgres:5432/${POSTGRES_DB:-ontodraft}
       ONTODRAFT_AUTO_CREATE_TABLES: "true"
     depends_on:
       postgres:
@@ -49,6 +48,8 @@ services:
     build: ./backend
     env_file:
       - .env
+    environment:
+      DATABASE_URL: *database_url
     depends_on:
       postgres:
         condition: service_healthy

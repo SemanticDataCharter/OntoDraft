@@ -336,7 +336,9 @@ async def _process_ontology_async(ontology_id: str) -> dict:
             except Exception:
                 pass  # Graph may already exist
 
-            await GraphService.build_from_llm_output(session, oid, assembled)
+            built = await GraphService.build_from_llm_output(
+                session, oid, assembled, ont_namespace_uri,
+            )
             await session.commit()
 
             # -------------------------------------------------------
@@ -376,7 +378,10 @@ async def _process_ontology_async(ontology_id: str) -> dict:
             await session.commit()
 
             _publish_progress(
-                ontology_id, "complete", 100, "Processing complete"
+                ontology_id, "complete", 100,
+                f"Processing complete: {built.created} new terms, "
+                f"{built.already_there} already there"
+                + (f", {len(built.skipped)} left out" if built.skipped else ""),
             )
 
             logger.info("Ontology %s processing complete", ontology_id)
@@ -387,6 +392,9 @@ async def _process_ontology_async(ontology_id: str) -> dict:
                 "entities_extracted": len(all_entities),
                 "properties_extracted": len(all_properties),
                 "classes_assembled": len(assembled.get("classes", [])),
+                "terms_created": built.created,
+                "terms_already_there": built.already_there,
+                "left_out": built.skipped,
                 "validation_conforms": validation_result.conforms,
                 "violations": len(validation_result.violations),
             }

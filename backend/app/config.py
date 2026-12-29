@@ -11,10 +11,10 @@ from __future__ import annotations
 import json
 import re
 from functools import lru_cache
-from typing import ClassVar
+from typing import Annotated, ClassVar
 
 from pydantic import AliasChoices, Field, computed_field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -74,7 +74,9 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "dev-secret-key-change-in-production"
 
     # -- CORS --
-    CORS_ORIGINS: list[str] = ["http://localhost:5173"]
+    # NoDecode: without it, pydantic-settings parses the variable as JSON before
+    # parse_cors runs, and a comma-separated value stops the application.
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

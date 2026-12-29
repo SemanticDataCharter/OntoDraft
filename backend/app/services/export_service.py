@@ -12,7 +12,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.graph_service import GraphData, GraphService
+from app.services.graph_service import GraphData, GraphService, resolve_address
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +119,7 @@ def _export_rdf(
     # property is an object or a datatype property depends on its range.
     node_kinds: dict[URIRef, str] = {}
     property_uris: list[URIRef] = []
+    property_types: dict[URIRef, str] = {}
     domains: dict[URIRef, list[URIRef]] = {}
     ranges: dict[URIRef, list[URIRef]] = {}
 
@@ -138,6 +139,7 @@ def _export_rdf(
 
         if node.node_type == "property":
             _add_property(node_uri)
+            property_types[node_uri] = (node.properties or {}).get("property_type", "")
             datatype = (node.properties or {}).get("range_datatype")
             if isinstance(datatype, str) and datatype.startswith("xsd:"):
                 _add_unique(ranges[node_uri], XSD[datatype.split(":", 1)[1]])
@@ -194,10 +196,15 @@ def _export_rdf(
     # -- Properties --
     for prop in property_uris:
         prop_ranges = ranges[prop]
-        is_datatype = bool(prop_ranges) and all(
-            str(r).startswith(str(XSD)) for r in prop_ranges
+        stated_type = property_types.get(prop, "")
+        is_datatype = all(str(r).startswith(str(XSD)) for r in prop_ranges) and (
+            bool(prop_ranges) or stated_type == "datatype"
         )
-        g.add((prop, RDF.type, OWL.DatatypeProperty if is_datatype else OWL.ObjectProperty))
+        if stated_type == "annotation":
+            rdf_type = OWL.AnnotationProperty
+        else:
+            rdf_type = OWL.DatatypeProperty if is_datatype else OWL.ObjectProperty
+        g.add((prop, RDF.type, rdf_type))
         if not is_datatype:
             # A datatype among object ranges cannot be expressed; keep the classes.
             prop_ranges = [r for r in prop_ranges if not str(r).startswith(str(XSD))]
@@ -257,6 +264,4 @@ def _resolve_uri(uri_or_fragment: str, namespace: Namespace) -> "URIRef":
     otherwise treat it as a fragment in the given namespace."""
     from rdflib import URIRef
 
-    if "://" in uri_or_fragment:
-        return URIRef(uri_or_fragment)
-    return namespace[uri_or_fragment]
+    return URIRef(resolve_address(uri_or_fragment, str(namespace)))

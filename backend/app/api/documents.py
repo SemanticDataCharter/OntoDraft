@@ -83,7 +83,7 @@ def _resolve_content_type(upload: UploadFile) -> str:
 async def upload_documents(
     ontology_id: uuid.UUID,
     files: list[UploadFile],
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> list[DocumentRead]:
     await _get_ontology_or_404(ontology_id, session)
 
@@ -154,7 +154,7 @@ async def upload_documents(
 @router.get("/", response_model=list[DocumentRead], include_in_schema=False)
 async def list_documents(
     ontology_id: uuid.UUID,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db, scope="function"),
 ) -> list[DocumentRead]:
     await _get_ontology_or_404(ontology_id, session)
 
