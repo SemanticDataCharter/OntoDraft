@@ -13,6 +13,7 @@ The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricl
 
 - Renamed from OntoSphere to OntoDraft: packages, user interface, database, queue and default graph. Environment variables start with `ONTODRAFT_` in place of `ONTOSPHERE_`. An OntoSphere database is not picked up; export its ontologies and import them.
 - You now choose the namespace. The wizard no longer fills one in, and the API requires a full `http://` or `https://` address. `#` is added when it ends in neither `#` nor `/`. The wizard warns about `example.org`, `.com` and `.net`.
+- The graph is an outline: each class with its properties and subclasses indented below it, in columns that fit the window. Boxes fit their labels. A term with several parents stands below one of them, and its other links are drawn as lines. In a large graph these lines are faint until you select a term. An edit keeps your place, and a search moves to what it finds.
 - Docker Compose publishes its ports on this machine only (`127.0.0.1`), because OntoDraft has no sign-in.
 
 ### Added

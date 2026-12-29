@@ -8,7 +8,7 @@ The draft is a starting point. A person who knows the subject should review ever
 
 ![The editor with an ontology shown as a graph](docs/screenshots/editor-graph.png)
 
-*The screenshots show a small part of a draft that a language model made from a clinical guideline. Nobody has reviewed it.*
+*The screenshots show a draft that a language model made from a clinical guideline: all of it here, and a small part below. Nobody has reviewed it.*
 
 > **Fork of OntoSphere.** OntoDraft continues [OntoSphere](https://github.com/boricles/ontosphere), created by [Boris Villazón-Terrazas, PhD](https://www.linkedin.com/in/boris-villazon-terrazas-phd/) ([@boricles](https://github.com/boricles)), with Boris's agreement. Thank you, Boris. See [NOTICE](NOTICE) and the [CHANGELOG](CHANGELOG.md) for what changed.
 
@@ -26,7 +26,7 @@ Each 12,000 characters, about four pages, takes two requests to the model, and e
 
 ### Visual Graph Editing
 
-Toggle edit mode to modify your ontology directly on the graph canvas. Right-click nodes to edit, delete, or start a new relationship. Right-click empty space to add a new class. Drag between nodes to connect them.
+Toggle edit mode to modify your ontology directly on the graph canvas. Right-click nodes to edit, delete, or start a new relationship. Right-click empty space to add a new class. Drag between nodes to connect them. The graph is an outline, with each class's properties and subclasses below it. Select a term to see its other links.
 
 <p align="center">
   <img src="docs/screenshots/add-relationship-context.png" alt="Right-click context menu" width="48%">

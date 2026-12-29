@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test \"tests/*.test.mjs\""
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.1",
@@ -24,7 +25,6 @@
     "clsx": "^2.1.1",
     "cytoscape": "^3.30.0",
     "cytoscape-context-menus": "^4.2.1",
-    "cytoscape-dagre": "^2.5.0",
     "cytoscape-edgehandles": "^4.0.1",
     "lucide-react": "^0.424.0",
     "react": "^18.3.1",
