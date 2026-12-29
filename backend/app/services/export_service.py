@@ -16,6 +16,9 @@ from app.services.graph_service import GraphData, GraphService, resolve_address
 
 logger = logging.getLogger(__name__)
 
+# Labels a RELATED_TO relationship has when nobody named it.
+_UNNAMED_RELATION = {"", "related_to", "relatedto", "related to"}
+
 
 async def export_ontology(
     session: AsyncSession,
@@ -179,13 +182,14 @@ def _export_rdf(
             g.add((source, OWL.equivalentClass, target))
         elif edge_type == "DISJOINT_WITH":
             g.add((source, OWL.disjointWith, target))
+        elif edge_type == "RELATED_TO" and edge.label.lower() in _UNNAMED_RELATION:
+            # One property for all of these would say that any of the first
+            # terms relates to any of the second. This keeps each pair.
+            g.add((source, RDFS.seeAlso, target))
         else:
-            # RELATED_TO, HAS_PROPERTY between two classes, and custom
+            # Named relations, HAS_PROPERTY between two classes, and custom
             # relationship types: model as an object property.
-            default_name = {
-                "RELATED_TO": "relatedTo",
-                "HAS_PROPERTY": "hasProperty",
-            }.get(edge_type, edge.edge_type)
+            default_name = "hasProperty" if edge_type == "HAS_PROPERTY" else edge.edge_type
             rel_uri = _resolve_uri(edge.label or default_name, NS)
             _add_property(rel_uri)
             if edge.label and edge_type != "RELATED_TO":

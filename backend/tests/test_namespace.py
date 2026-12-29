@@ -42,13 +42,14 @@ def test_update_may_leave_the_namespace_out():
     assert OntologyUpdate(name="Pumps").namespace_uri is None
 
 
-def test_members_of_a_domain_union_are_not_orphans():
+@pytest.mark.parametrize("label", ["", "feeds"])
+def test_related_classes_are_not_orphans_and_unions_need_no_label(label):
     ns = "https://data.acme.test/pumps#"
     data = GraphData(
         nodes=[GraphNode(uri=ns + n, label=n) for n in ("Pump", "Motor", "Valve", "Loner")],
         edges=[
-            GraphEdge(source_uri=ns + "Valve", target_uri=ns + "Pump", edge_type="RELATED_TO"),
-            GraphEdge(source_uri=ns + "Motor", target_uri=ns + "Pump", edge_type="RELATED_TO"),
+            GraphEdge(source_uri=ns + "Valve", target_uri=ns + "Pump", edge_type="RELATED_TO", label=label),
+            GraphEdge(source_uri=ns + "Motor", target_uri=ns + "Pump", edge_type="RELATED_TO", label=label),
         ],
     )
     graph = Graph().parse(data=_export_rdf(data, fmt="ttl", namespace_uri=ns), format="turtle")
@@ -57,3 +58,4 @@ def test_members_of_a_domain_union_are_not_orphans():
     orphaned = report.split("orphaned")
     assert len(orphaned) == 2, "only the class with no relationships is an orphan"
     assert "Loner" in report
+    assert "rdfs:label" not in report.replace("Loner", "")

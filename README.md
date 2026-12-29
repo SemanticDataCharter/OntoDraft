@@ -8,7 +8,7 @@ The draft is a starting point. A person who knows the subject should review ever
 
 ![The editor with an ontology shown as a graph](docs/screenshots/editor-graph.png)
 
-*Screenshots were taken in OntoSphere 0.4.0, so they show the earlier name.*
+*The screenshots show a small part of a draft that a language model made from a clinical guideline. Nobody has reviewed it.*
 
 > **Fork of OntoSphere.** OntoDraft continues [OntoSphere](https://github.com/boricles/ontosphere), created by [Boris Villazón-Terrazas, PhD](https://www.linkedin.com/in/boris-villazon-terrazas-phd/) ([@boricles](https://github.com/boricles)), with Boris's agreement. Thank you, Boris. See [NOTICE](NOTICE) and the [CHANGELOG](CHANGELOG.md) for what changed.
 
@@ -20,7 +20,7 @@ The draft is a starting point. A person who knows the subject should review ever
 
 ### Document-to-Ontology Pipeline
 
-Upload PDF, Word, text or Markdown files and let LLMs (Azure OpenAI, OpenAI, Anthropic, or Google) extract entities, properties, and relationships with full provenance tracking. Processing runs asynchronously via Celery workers with real-time progress updates over WebSocket.
+Upload PDF, Word, text or Markdown files and let LLMs (Azure OpenAI, OpenAI, Anthropic, or Google) extract entities, properties, and relationships. The database records which document each extracted term came from. Processing runs asynchronously via Celery workers with real-time progress updates over WebSocket.
 
 Each 12,000 characters, about four pages, takes two requests to the model, and each run takes one more. A free plan may allow only a few requests a day. If a document fails, the editor says why and you can try it again.
 
@@ -54,7 +54,7 @@ Browse and manage your ontologies from the dashboard. Each ontology tracks its p
 
 ### Search and Inspect
 
-Search for classes by name and inspect node properties, relationships, and provenance in the side panel.
+Search for classes by name and inspect node properties and relationships in the side panel.
 
 ![Search node](docs/screenshots/search-node.png)
 
@@ -231,7 +231,7 @@ The graph tests need Apache AGE and are skipped without it. To run them, start `
 ## Roadmap
 
 - [x] Document upload and text extraction (PDF, Word, text, Markdown)
-- [x] LLM-based entity/property extraction with provenance
+- [x] LLM-based entity/property extraction, with the source document recorded
 - [x] Automatic ontology assembly
 - [x] Apache AGE graph storage
 - [x] Interactive graph visualization (Cytoscape.js)
@@ -251,7 +251,7 @@ The graph tests need Apache AGE and are skipped without it. To run them, start `
 - [ ] SHACL violation visualization in graph editor
 - [ ] Dry-run replay of agent tasks against ontology changes
 - [ ] MCP server
-- [ ] Provenance in the export
+- [ ] Provenance in the side panel and the export
 - [ ] SPARQL query endpoint
 - [ ] Collaborative editing
 - [ ] Authentication and authorization (OAuth 2.0 / OIDC)

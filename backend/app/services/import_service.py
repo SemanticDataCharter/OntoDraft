@@ -33,6 +33,7 @@ _CLASS_RELATIONSHIPS = {
     RDFS.subClassOf: "SUBCLASS_OF",
     OWL.equivalentClass: "EQUIVALENT_TO",
     OWL.disjointWith: "DISJOINT_WITH",
+    RDFS.seeAlso: "RELATED_TO",
 }
 _MAX_EXAMPLES = 3
 

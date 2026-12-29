@@ -8,7 +8,7 @@ Your ontology does not become a data model. It supplies the terms a model links 
 
 1. **Check the namespace.** Once a published component links to one of your terms, it holds that address permanently. Set your own namespace when you create the ontology in OntoDraft. The form in SDCStudio does not change the addresses in the file.
 2. **Label every term, and describe it.** SDCStudio finds terms by their labels and descriptions. A term with no label is never suggested.
-3. **Name your relationships.** Relationships you leave unnamed all become one property, `relatedTo`.
+3. **Name your relationships.** A named relationship becomes a property. One you leave unnamed is exported as `rdfs:seeAlso`, which only says that two terms are related.
 4. **Review the draft.** Remove what the language model got wrong.
 
 ## Export and upload

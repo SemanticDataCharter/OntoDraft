@@ -7,6 +7,7 @@ import json
 import pytest
 
 from app.services.export_service import _export_rdf, _export_json
+from app.services.import_service import read_ontology
 from app.services.graph_service import GraphData
 
 
@@ -133,17 +134,37 @@ def _union_members(g: Graph, node) -> set[URIRef]:
     return set(Collection(g, g.value(node, OWL.unionOf)))
 
 
-def test_unnamed_relations_do_not_intersect_domains():
-    """Several unnamed RELATED_TO edges share one property, with a union domain."""
+@pytest.mark.parametrize("label", ["", "related_to"])
+def test_unnamed_relations_keep_their_pairs(label):
+    """No shared property, which would relate every source to every target."""
     data = GraphData(
-        nodes=_classes("Pump", "Motor", "Valve"),
+        nodes=_classes("Pump", "Motor", "Valve", "Pipe"),
         edges=[
-            GraphEdge(source_uri=NS + "Valve", target_uri=NS + "Pump", edge_type="RELATED_TO"),
-            GraphEdge(source_uri=NS + "Motor", target_uri=NS + "Pump", edge_type="RELATED_TO"),
+            GraphEdge(source_uri=NS + a, target_uri=NS + b, edge_type="RELATED_TO", label=label)
+            for a, b in (("Valve", "Pipe"), ("Motor", "Pump"))
         ],
     )
     g = _parse(data)
-    prop = URIRef(NS + "relatedTo")
+    assert set(g.subject_objects(RDFS.seeAlso)) == {
+        (URIRef(NS + "Valve"), URIRef(NS + "Pipe")),
+        (URIRef(NS + "Motor"), URIRef(NS + "Pump")),
+    }
+    assert not list(g.subjects(RDF.type, OWL.ObjectProperty))
+    back = {(a, b) for a, kind, b in read_ontology(g).edges if kind == "RELATED_TO"}
+    assert back == {(NS + "Valve", NS + "Pipe"), (NS + "Motor", NS + "Pump")}
+
+
+def test_relations_with_one_name_do_not_intersect_domains():
+    """Several edges with the same name share one property, with a union domain."""
+    data = GraphData(
+        nodes=_classes("Pump", "Motor", "Valve"),
+        edges=[
+            GraphEdge(source_uri=NS + "Valve", target_uri=NS + "Pump", edge_type="RELATED_TO", label="feeds"),
+            GraphEdge(source_uri=NS + "Motor", target_uri=NS + "Pump", edge_type="RELATED_TO", label="feeds"),
+        ],
+    )
+    g = _parse(data)
+    prop = URIRef(NS + "feeds")
 
     domains = list(g.objects(prop, RDFS.domain))
     assert len(domains) == 1, "several rdfs:domain triples would mean an intersection"
@@ -231,8 +252,8 @@ def test_rdfxml_export_of_unions_parses():
     data = GraphData(
         nodes=_classes("Pump", "Motor", "Valve"),
         edges=[
-            GraphEdge(source_uri=NS + "Valve", target_uri=NS + "Pump", edge_type="RELATED_TO"),
-            GraphEdge(source_uri=NS + "Motor", target_uri=NS + "Pump", edge_type="RELATED_TO"),
+            GraphEdge(source_uri=NS + "Valve", target_uri=NS + "Pump", edge_type="RELATED_TO", label="feeds"),
+            GraphEdge(source_uri=NS + "Motor", target_uri=NS + "Pump", edge_type="RELATED_TO", label="feeds"),
         ],
     )
     Graph().parse(data=_export_rdf(data, fmt="owl", namespace_uri=NS), format="xml")

@@ -27,6 +27,9 @@ The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricl
 ### Fixed
 
 - One term per address. Adding documents, or importing again, completes a term that is there and never adds a second one or replaces its text. The editor refuses an address or a relationship that already exists.
+- Unnamed relationships were exported as one property that related all of their first terms to all of their second terms. Each pair is now an `rdfs:seeAlso`, and an import reads it back.
+- Validation reported errors for a property used between several pairs of classes.
+- The README said the side panel shows provenance. It does not yet.
 - The Anthropic provider failed with current Claude models, which refuse two of the fields that were sent.
 - A document that failed, for example at a rate limit, left an empty ontology marked Ready. The run now waits for short rate limits. When it cannot go on, the editor shows the provider's reason and a **Try again** button.
 - A run that failed could leave the ontology on Processing for good.
