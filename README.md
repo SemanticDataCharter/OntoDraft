@@ -38,7 +38,11 @@ Toggle edit mode to modify your ontology directly on the graph canvas. Right-cli
 
 ### Import Existing Ontologies
 
-Already have an ontology? Import it directly. The Create Ontology wizard offers an "Import existing ontology" mode that accepts Turtle (.ttl), OWL/RDF-XML (.owl, .rdf), and JSON-LD (.jsonld) files. The backend parses them with rdflib, extracting classes, properties, and relationships into the graph -- no LLM processing needed.
+Already have an ontology? Import it directly. The Create Ontology wizard offers an "Import existing ontology" mode that accepts Turtle (.ttl), OWL/RDF-XML (.owl, .rdf), and JSON-LD (.jsonld) files. OntoDraft reads the classes, the properties and the relationships between them, with no LLM processing. It then lists what it left out, such as restrictions, individuals or labels in other languages, so you know what will not be in your exports. A file with no classes and no properties, such as a SKOS vocabulary, is refused with the reason.
+
+### One Term, One Address
+
+Adding documents or importing a file completes the terms you already have. It never adds a second term at the same address, and it never replaces text that is there.
 
 ### Ontology Browser
 
@@ -173,7 +177,8 @@ All configuration is via environment variables. Copy `.env.example` to `.env` an
 | `ONTODRAFT_LLM_API_BASE`     | --            | Base URL for the LLM API               |
 | `ONTODRAFT_LLM_API_KEY`      | --            | API key for the LLM provider           |
 | `ONTODRAFT_LLM_MODEL`        | `gpt-4o`      | Model / deployment name                |
-| `DATABASE_URL`                 | (see .env)    | Async SQLAlchemy connection string     |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `ontodraft` | Database that Docker Compose creates and uses |
+| `DATABASE_URL`                 | local database | Async SQLAlchemy connection string, only without Docker |
 | `REDIS_URL`                    | `redis://redis:6379/0` | Redis for Celery and pub/sub  |
 | `CORS_ORIGINS`                 | `localhost:*` | Allowed CORS origins                   |
 
@@ -200,7 +205,7 @@ pip install -e ".[dev]"
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Requires a local PostgreSQL with Apache AGE extension and Redis.
+Requires a local PostgreSQL with Apache AGE extension and Redis. Set `DATABASE_URL` in `backend/.env` if your database is not `ontodraft:ontodraft@localhost:5432/ontodraft`.
 
 ### Frontend
 
@@ -215,6 +220,8 @@ npm run dev
 ```bash
 cd backend && pytest -v
 ```
+
+The graph tests need Apache AGE and are skipped without it. To run them, start `docker compose up -d postgres` and set `ONTODRAFT_TEST_DATABASE_URL` to its address, for example `postgresql+asyncpg://ontodraft:changeme@localhost:5432/ontodraft`. They add test data to that database.
 
 ---
 
