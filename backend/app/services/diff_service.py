@@ -38,6 +38,11 @@ def _synonyms(node: dict) -> list[str]:
     return sorted(node.get("synonyms") or (node.get("properties") or {}).get("synonyms") or [])
 
 
+def _text(node: dict, name: str) -> str:
+    """A text of a snapshot node; the graph keeps some in ``properties``."""
+    return str(node.get(name) or (node.get("properties") or {}).get(name) or "")
+
+
 def _extract_from_jsonld(jsonld_data: dict) -> tuple[list[dict], list[dict]]:
     """Parse a JSON-LD snapshot via rdflib and return (nodes, edges)."""
     from rdflib import BNode, Graph as RdfGraph
@@ -277,6 +282,9 @@ def compute_diff(
             if old != new:
                 changes[field] = {"old": old, "new": new}
         old_names, new_names = _synonyms(a_node), _synonyms(b_node)
+        old_definition, new_definition = _text(a_node, "definition"), _text(b_node, "definition")
+        if old_definition != new_definition:
+            changes["definition"] = {"old": old_definition, "new": new_definition}
         if old_names != new_names:
             changes["synonyms"] = {"old": ", ".join(old_names), "new": ", ".join(new_names)}
         if changes:

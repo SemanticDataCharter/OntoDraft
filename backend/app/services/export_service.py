@@ -11,12 +11,16 @@ import logging
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.graph_service import GraphData, GraphService, resolve_address
+from app.models.ontology import ExportedTerm, Ontology
+from app.services.exported_terms import add_deprecated, record_export
+from app.services.graph_service import GraphData, GraphService
+from app.utils.addresses import as_namespace, resolve_address, same_address
 
 if TYPE_CHECKING:
-    from rdflib import Namespace, URIRef
+    from rdflib import Graph, Namespace, URIRef
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +34,10 @@ async def export_ontology(
     fmt: str,
     namespace_uri: str,
 ) -> str | bytes:
-    """Export the ontology graph in the requested format.
+    """Export what the graph holds now in the requested format.
+
+    For snapshots and checks. A file for the user comes from
+    :func:`export_for_download`, which also makes the addresses in it permanent.
 
     Supported formats:
         - ``"owl"``   -- RDF/XML (OWL)
@@ -60,11 +67,56 @@ async def export_ontology(
     return _export_rdf(graph_data, fmt, namespace_uri)
 
 
+async def export_for_download(session: AsyncSession, ontology: Ontology, fmt: str) -> str:
+    """Export for use outside OntoDraft.
+
+    From here on the addresses in the file may be used anywhere, so they are
+    recorded. Terms of an earlier export that are gone are listed as deprecated.
+
+    Raises:
+        ValueError: If the format is not supported.
+    """
+    fmt = fmt.lower().strip()
+    if fmt != "json" and fmt not in _RDF_FORMATS:
+        raise ValueError(_unsupported(fmt))
+    await GraphService.lock(session, ontology.id)
+    graph_data = await GraphService.get_graph(session, ontology.id)
+    g = _build_rdf(graph_data, ontology.namespace_uri)
+    gone = await record_export(session, ontology.id, as_namespace(ontology.namespace_uri), g)
+    if fmt == "json":
+        return _export_json(graph_data, gone)
+    add_deprecated(g, gone)
+    return _serialise(g, fmt)
+
+
+async def record_earlier_exports(session: AsyncSession) -> None:
+    """Treat every term of an ontology from before 4.2.0 as exported.
+
+    Earlier versions did not record exports. A term kept as deprecated without
+    need does no harm; an address in use elsewhere that comes to mean something
+    else does.
+    """
+    waiting = (
+        await session.scalars(select(Ontology.id).where(Ontology.exports_recorded.is_(False)))
+    ).all()
+    for ontology_id in waiting:
+        try:
+            ontology = await session.get(Ontology, ontology_id)
+            await export_for_download(session, ontology, "ttl")
+            ontology.exports_recorded = True
+            await session.commit()
+            logger.info("Recorded the terms of ontology %s as exported.", ontology_id)
+        except Exception:
+            # One damaged graph must not keep the others closed. Tried again at the next start.
+            await session.rollback()
+            logger.exception("Could not record the terms of ontology %s.", ontology_id)
+
+
 # ---------------------------------------------------------------------------
 # JSON export
 # ---------------------------------------------------------------------------
 
-def _export_json(graph_data: GraphData) -> str:
+def _export_json(graph_data: GraphData, gone: dict[str, ExportedTerm] | None = None) -> str:
     """Serialise GraphData to a plain JSON string."""
     payload = {
         "nodes": [
@@ -88,6 +140,18 @@ def _export_json(graph_data: GraphData) -> str:
             for e in graph_data.edges
         ],
     }
+    if gone:
+        payload["deprecated"] = [
+            {
+                "uri": term.uri,
+                "label": term.label,
+                "description": term.description,
+                "definition": term.definition,
+                "synonyms": term.synonyms or [],
+                "rdf_type": term.rdf_type,
+            }
+            for term in gone.values()
+        ]
     return json.dumps(payload, indent=2, ensure_ascii=False)
 
 
@@ -95,19 +159,16 @@ def _export_json(graph_data: GraphData) -> str:
 # RDF export via rdflib
 # ---------------------------------------------------------------------------
 
-def _export_rdf(
-    graph_data: GraphData,
-    fmt: str,
-    namespace_uri: str,
-) -> str:
-    """Build an rdflib graph and serialise to the requested RDF format."""
+def _export_rdf(graph_data: GraphData, fmt: str, namespace_uri: str) -> str:
+    return _serialise(_build_rdf(graph_data, namespace_uri), fmt)
+
+
+def _build_rdf(graph_data: GraphData, namespace_uri: str) -> Graph:
+    """Build an rdflib graph."""
     from rdflib import Graph, Literal, Namespace, URIRef
     from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 
-    # Ensure namespace ends with # or /
-    if not namespace_uri.endswith("#") and not namespace_uri.endswith("/"):
-        namespace_uri += "#"
-
+    namespace_uri = as_namespace(namespace_uri)
     NS = Namespace(namespace_uri)
 
     g = Graph()
@@ -153,15 +214,30 @@ def _export_rdf(
                 _add_unique(ranges[node_uri], XSD[datatype.split(":", 1)[1]])
         elif node.node_type == "individual":
             g.add((node_uri, RDF.type, OWL.NamedIndividual))
+        elif node.node_type == "concept":
+            g.add((node_uri, RDF.type, SKOS.Concept))
         else:
             g.add((node_uri, RDF.type, OWL.Class))
 
         if node.label:
-            g.add((node_uri, RDFS.label, Literal(node.label)))
+            is_concept = node.node_type == "concept"
+            g.add((node_uri, SKOS.prefLabel if is_concept else RDFS.label, Literal(node.label)))
         if node.description:
             g.add((node_uri, RDFS.comment, Literal(node.description)))
+        if node.definition:
+            g.add((node_uri, SKOS.definition, Literal(node.definition)))
         for synonym in node.synonyms:
             g.add((node_uri, SKOS.altLabel, Literal(synonym)))
+
+    # A named relationship is exported as a property at an address made from its
+    # name. It must not land on a term of another kind.
+    other_kinds = {same_address(str(uri)) for uri, kind in node_kinds.items() if kind != "property"}
+
+    def _relation_uri(name: str) -> URIRef:
+        uri = _resolve_uri(name, NS)
+        while same_address(str(uri)) in other_kinds:
+            uri = URIRef(f"{uri}Relation")
+        return uri
 
     # -- Edges --
     for edge in graph_data.edges:
@@ -171,6 +247,8 @@ def _export_rdf(
 
         if edge_type == "SUBCLASS_OF":
             g.add((source, RDFS.subClassOf, target))
+        elif edge_type == "BROADER":
+            g.add((source, SKOS.broader, target))
         elif edge_type == "DOMAIN":
             _add_property(source)
             _add_unique(domains[source], target)
@@ -192,12 +270,13 @@ def _export_rdf(
         elif edge_type == "RELATED_TO" and edge.label.lower() in _UNNAMED_RELATION:
             # One property for all of these would say that any of the first
             # terms relates to any of the second. This keeps each pair.
-            g.add((source, RDFS.seeAlso, target))
+            concepts = node_kinds.get(source) == node_kinds.get(target) == "concept"
+            g.add((source, SKOS.related if concepts else RDFS.seeAlso, target))
         else:
             # Named relations, HAS_PROPERTY between two classes, and custom
             # relationship types: model as an object property.
             default_name = "hasProperty" if edge_type == "HAS_PROPERTY" else edge.edge_type
-            rel_uri = _resolve_uri(edge.label or default_name, NS)
+            rel_uri = _relation_uri(edge.label or default_name)
             _add_property(rel_uri)
             if edge.label and edge_type != "RELATED_TO":
                 g.add((rel_uri, RDFS.label, Literal(edge.label)))
@@ -222,27 +301,21 @@ def _export_rdf(
         _add_union(g, prop, RDFS.domain, domains[prop], OWL.Class)
         _add_union(g, prop, RDFS.range, prop_ranges, RDFS.Datatype if is_datatype else OWL.Class)
 
-    # -- Serialise --
-    format_map = {
-        "owl": "xml",
-        "ttl": "turtle",
-        "jsonld": "json-ld",
-    }
-    rdf_format = format_map.get(fmt)
-    if rdf_format is None:
-        raise ValueError(
-            f"Unsupported export format '{fmt}'. "
-            f"Choose from: owl, ttl, jsonld, json"
-        )
+    return g
 
-    serialised = g.serialize(format=rdf_format)
 
-    logger.info(
-        "Exported ontology %s as %s (%d bytes)",
-        namespace_uri,
-        fmt,
-        len(serialised) if serialised else 0,
-    )
+_RDF_FORMATS = {"owl": "xml", "ttl": "turtle", "jsonld": "json-ld"}
+
+
+def _unsupported(fmt: str) -> str:
+    return f"Unsupported export format '{fmt}'. Choose from: owl, ttl, jsonld, json"
+
+
+def _serialise(g: Graph, fmt: str) -> str:
+    if fmt not in _RDF_FORMATS:
+        raise ValueError(_unsupported(fmt))
+    serialised = g.serialize(format=_RDF_FORMATS[fmt])
+    logger.info("Exported as %s (%d bytes)", fmt, len(serialised))
     return serialised
 
 

@@ -13,20 +13,12 @@ import {
 } from "@/components/ui/dialog";
 import { Plus } from "lucide-react";
 
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "-")
-    .replace(/[\s-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
 interface AddClassDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (uri: string, label: string, description?: string) => void;
+  /** Whether it was added. If not, the form keeps what was typed. */
+  onSubmit: (uri: string | undefined, label: string, description?: string) => Promise<boolean>;
   isPending: boolean;
-  namespaceUri?: string;
 }
 
 export default function AddClassDialog({
@@ -34,29 +26,24 @@ export default function AddClassDialog({
   onOpenChange,
   onSubmit,
   isPending,
-  namespaceUri = "",
 }: AddClassDialogProps) {
   const [uri, setUri] = useState("");
   const [label, setLabel] = useState("");
   const [description, setDescription] = useState("");
-  const [uriTouched, setUriTouched] = useState(false);
 
-  const handleSubmit = () => {
-    if (!uri.trim() || !label.trim()) return;
-    onSubmit(uri.trim(), label.trim(), description.trim() || undefined);
+  const clear = () => {
     setUri("");
     setLabel("");
     setDescription("");
-    setUriTouched(false);
+  };
+
+  const handleSubmit = async () => {
+    if (!label.trim()) return;
+    if (await onSubmit(uri.trim() || undefined, label.trim(), description.trim() || undefined)) clear();
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) {
-      setUri("");
-      setLabel("");
-      setDescription("");
-      setUriTouched(false);
-    }
+    if (!nextOpen) clear();
     onOpenChange(nextOpen);
   };
 
@@ -78,38 +65,24 @@ export default function AddClassDialog({
               id="add-class-label"
               placeholder="My Class"
               value={label}
-              onChange={(e) => {
-                const newLabel = e.target.value;
-                setLabel(newLabel);
-                if (!uriTouched) {
-                  const slug = slugify(newLabel);
-                  setUri(slug && namespaceUri ? `${namespaceUri}${slug}` : "");
-                }
-              }}
+              onChange={(e) => setLabel(e.target.value)}
               className="mt-1"
             />
           </div>
           <div>
             <Label htmlFor="add-class-uri" className="text-xs">
-              URI <span className="text-destructive">*</span>
+              URI
             </Label>
             <Input
               id="add-class-uri"
-              placeholder="e.g., http://example.org/MyClass"
+              placeholder="Made from the label"
               value={uri}
-              onChange={(e) => {
-                const value = e.target.value;
-                setUri(value);
-                if (value === "") {
-                  setUriTouched(false);
-                } else {
-                  setUriTouched(true);
-                }
-              }}
+              onChange={(e) => setUri(e.target.value)}
               className="mt-1"
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              Auto-generated from label. Edit to override.
+              Leave it empty, and "Water pump" gets an address that ends in WaterPump. An
+              address cannot change later.
             </p>
           </div>
           <div>
@@ -132,7 +105,7 @@ export default function AddClassDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isPending || !uri.trim() || !label.trim()}
+            disabled={isPending || !label.trim()}
           >
             <Plus className="mr-1.5 h-3.5 w-3.5" />
             Add Class

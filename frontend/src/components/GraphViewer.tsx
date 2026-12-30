@@ -12,7 +12,7 @@ import {
   type GraphMenuActions,
 } from "@/components/graph/GraphContextMenu";
 import { useTheme, type Theme } from "@/lib/theme";
-import { INDENT, outlineLayout } from "@/components/graph/outlineLayout";
+import { INDENT, TREE_EDGES, outlineLayout } from "@/components/graph/outlineLayout";
 import "cytoscape-context-menus/cytoscape-context-menus.css";
 import { Network } from "lucide-react";
 
@@ -30,12 +30,14 @@ const NODE_COLORS: Record<string, string> = {
   class: "#1d4ed8",
   property: "#15803d",
   individual: "#7e22ce",
+  concept: "#b45309",
 };
 
 const NODE_SHAPES: Record<string, cytoscape.Css.NodeShape> = {
   class: "roundrectangle",
   property: "cut-rectangle",
   individual: "ellipse",
+  concept: "round-rectangle",
 };
 
 const EDGE_STYLES: Record<string, { lineColor: string; darkColor?: string; lineStyle: string }> = {
@@ -288,7 +290,7 @@ export default function GraphViewer({
     const below = new Set<string>();
     const above = new Set<string>();
     for (const edge of data.edges ?? []) {
-      if (edge.edge_type !== "SUBCLASS_OF" && edge.edge_type !== "DOMAIN") continue;
+      if (!TREE_EDGES.has(edge.edge_type)) continue;
       below.add(edge.source);
       above.add(edge.target);
     }

@@ -42,10 +42,12 @@ const TYPE_COLORS: Record<string, string> = {
   class: "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200",
   property: "bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-200",
   individual: "bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-200",
+  concept: "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200",
 };
 
 const RELATIONSHIP_TYPES = [
   "SUBCLASS_OF",
+  "BROADER",
   "HAS_PROPERTY",
   "DOMAIN",
   "RANGE",
@@ -64,6 +66,7 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
   // Edit state for selected node
   const [editLabel, setEditLabel] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [editDefinition, setEditDefinition] = useState("");
   const [editSynonyms, setEditSynonyms] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
@@ -82,6 +85,7 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
     if (node) {
       setEditLabel(node.label || "");
       setEditDescription(node.description || "");
+      setEditDefinition(node.definition || "");
       setEditSynonyms((node.synonyms ?? []).join("\n"));
     }
   }, [node]);
@@ -112,7 +116,8 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
         uri: node.uri,
         payload: {
           label: editLabel.trim(),
-          description: editDescription.trim() || undefined,
+          description: editDescription.trim(),
+          definition: editDefinition.trim(),
           synonyms: editSynonyms.split("\n").map((s) => s.trim()).filter(Boolean),
         },
       });
@@ -134,13 +139,13 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
   };
 
   const handleAddClass = async () => {
-    if (!newClassUri.trim() || !newClassLabel.trim()) {
-      toast.error("URI and Label are required");
+    if (!newClassLabel.trim()) {
+      toast.error("Label is required");
       return;
     }
     try {
       await addClass.mutateAsync({
-        uri: newClassUri.trim(),
+        uri: newClassUri.trim() || undefined,
         label: newClassLabel.trim(),
         description: newClassDescription.trim() || undefined,
         parent_uri: newClassParent || undefined,
@@ -150,8 +155,8 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
       setNewClassLabel("");
       setNewClassDescription("");
       setNewClassParent("");
-    } catch {
-      toast.error("Failed to add class");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to add class");
     }
   };
 
@@ -200,7 +205,7 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
                 variant="secondary"
                 className={TYPE_COLORS[node.node_type] ?? TYPE_COLORS.class}
               >
-                {node.node_type}
+                {node.node_type === "concept" ? "untyped term" : node.node_type}
               </Badge>
             </div>
 
@@ -261,6 +266,25 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
                 </p>
               )}
             </div>
+
+            {/* Definition */}
+            {(editMode || node.definition) && (
+              <div>
+                <Label htmlFor="nodeDefinition">Definition</Label>
+                {editMode ? (
+                  <Textarea
+                    id="nodeDefinition"
+                    value={editDefinition}
+                    onChange={(e) => setEditDefinition(e.target.value)}
+                    placeholder="A formal definition, if you have one"
+                    rows={3}
+                    className="mt-1"
+                  />
+                ) : (
+                  <p className="mt-0.5 text-sm text-muted-foreground">{node.definition}</p>
+                )}
+              </div>
+            )}
 
             {/* Edit Actions */}
             {editMode && (
@@ -350,11 +374,11 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
                 <div className="space-y-3">
                   <div>
                     <Label htmlFor="addClass-uri" className="text-xs">
-                      URI <span className="text-destructive">*</span>
+                      URI
                     </Label>
                     <Input
                       id="addClass-uri"
-                      placeholder="e.g., http://example.org/MyClass"
+                      placeholder="Leave empty to make it from the label"
                       value={newClassUri}
                       onChange={(e) => setNewClassUri(e.target.value)}
                       className="mt-1"
@@ -486,7 +510,8 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
             <DialogTitle>Delete Node</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete "{node.label || node.id}"? This will also remove
-              all connected relationships. This action cannot be undone.
+              all connected relationships. If you exported this ontology before, later exports
+              list the term as deprecated, and no other term can have its address.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

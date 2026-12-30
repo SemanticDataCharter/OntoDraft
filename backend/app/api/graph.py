@@ -24,12 +24,14 @@ from app.schemas.graph import (
 from app.services.graph_service import (
     DuplicateTermError,
     GraphService,
-    resolve_address,
 )
 from app.services.graph_service import (
     GraphData as ServiceGraphData,
 )
-from app.utils.labels import clean_synonyms
+from app.services.graph_service import (
+    GraphNode as ServiceGraphNode,
+)
+from app.utils.addresses import resolve_address
 
 logger = logging.getLogger(__name__)
 
@@ -57,20 +59,23 @@ async def _get_ontology_or_404(
     return ontology
 
 
+def _to_schema_node(n: ServiceGraphNode) -> GraphNode:
+    own_fields = ("edited", "synonyms", "definition")
+    return GraphNode(
+        id=n.uri,
+        uri=n.uri,
+        label=n.label,
+        node_type=n.node_type or "class",
+        properties={k: v for k, v in (n.properties or {}).items() if k not in own_fields},
+        description=n.description or "",
+        definition=n.definition,
+        synonyms=n.synonyms,
+    )
+
+
 def _to_schema_graph(service_data: ServiceGraphData) -> GraphData:
     """Convert service-layer dataclass GraphData to Pydantic schema GraphData."""
-    nodes = [
-        GraphNode(
-            id=n.uri,
-            uri=n.uri,
-            label=n.label,
-            node_type=n.node_type or "class",
-            properties={k: v for k, v in (n.properties or {}).items() if k not in ("edited", "synonyms")},
-            description=n.description or "",
-            synonyms=n.synonyms,
-        )
-        for n in service_data.nodes
-    ]
+    nodes = [_to_schema_node(n) for n in service_data.nodes]
     edges = [
         GraphEdge(
             id=f"{e.source_uri}-{e.edge_type}-{e.target_uri}",
@@ -114,7 +119,7 @@ async def get_graph(
     "/classes",
     response_model=GraphNode,
     status_code=status.HTTP_201_CREATED,
-    summary="Add a class to the ontology graph",
+    summary="Add a term to the ontology graph",
 )
 async def add_class(
     ontology_id: uuid.UUID,
@@ -122,15 +127,24 @@ async def add_class(
     session: AsyncSession = Depends(get_db, scope="function"),
 ) -> GraphNode:
     ontology = await _get_ontology_or_404(ontology_id, session)
-    uri = resolve_address(body.uri, ontology.namespace_uri)
+    properties = {
+        "synonyms": body.synonyms,
+        "definition": body.definition,
+        "property_type": body.property_type,
+        "range_datatype": body.range_datatype,
+    }
     try:
-        await GraphService.add_class(
+        node = await GraphService.add_term(
             session,
             ontology_id,
-            uri=uri,
-            label=body.label,
-            description=body.description,
-            synonyms=body.synonyms,
+            ontology.namespace_uri,
+            ServiceGraphNode(
+                uri=body.uri,
+                label=body.label,
+                description=body.description,
+                node_type=body.node_type,
+                properties={name: value for name, value in properties.items() if value},
+            ),
             parent_uri=resolve_address(body.parent_uri, ontology.namespace_uri)
             if body.parent_uri
             else None,
@@ -148,20 +162,13 @@ async def add_class(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to add class.",
         )
-    return GraphNode(
-        id=uri,
-        uri=uri,
-        label=body.label,
-        node_type="class",
-        description=body.description,
-        synonyms=clean_synonyms(body.synonyms, body.label),
-    )
+    return _to_schema_node(node)
 
 
 @router.patch(
     "/classes/{uri:path}",
     response_model=GraphNode,
-    summary="Update a class in the ontology graph",
+    summary="Update a term of any kind",
 )
 async def update_class(
     ontology_id: uuid.UUID,
@@ -172,18 +179,19 @@ async def update_class(
     await _get_ontology_or_404(ontology_id, session)
     decoded_uri = unquote(uri)
     try:
-        await GraphService.update_class(
+        node = await GraphService.update_term(
             session,
             ontology_id,
             uri=decoded_uri,
             label=body.label,
             description=body.description,
             synonyms=body.synonyms,
+            definition=body.definition,
         )
     except KeyError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Class '{decoded_uri}' not found.",
+            detail=f"No term has the address {decoded_uri}.",
         )
     except ValueError as exc:
         raise HTTPException(
@@ -198,20 +206,13 @@ async def update_class(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to update class.",
         )
-    return GraphNode(
-        id=decoded_uri,
-        uri=decoded_uri,
-        label=body.label or "",
-        node_type="class",
-        description=body.description or "",
-        synonyms=clean_synonyms(body.synonyms, body.label or ""),
-    )
+    return _to_schema_node(node)
 
 
 @router.delete(
     "/classes/{uri:path}",
     response_model=StatusResponse,
-    summary="Delete a class from the ontology graph",
+    summary="Delete a term of any kind",
 )
 async def delete_class(
     ontology_id: uuid.UUID,
@@ -221,11 +222,11 @@ async def delete_class(
     await _get_ontology_or_404(ontology_id, session)
     decoded_uri = unquote(uri)
     try:
-        await GraphService.delete_class(session, ontology_id, decoded_uri)
+        await GraphService.delete_term(session, ontology_id, decoded_uri)
     except KeyError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Class '{decoded_uri}' not found.",
+            detail=f"No term has the address {decoded_uri}.",
         )
     except Exception:
         logger.exception(
@@ -235,7 +236,7 @@ async def delete_class(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to delete class.",
         )
-    return StatusResponse(status="ok", message=f"Class '{decoded_uri}' deleted.")
+    return StatusResponse(status="ok", message=f"{decoded_uri} deleted.")
 
 
 @router.post(

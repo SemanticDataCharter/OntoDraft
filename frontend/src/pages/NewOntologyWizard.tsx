@@ -200,8 +200,11 @@ export default function NewOntologyWizard() {
           <CardContent className="space-y-4 p-6">
             <h1 className="text-xl font-bold">Some of the file was left out</h1>
             <p className="text-sm">
-              Imported {result.classes_imported} classes, {result.properties_imported} properties
-              and {result.relationships_imported} relationships. OntoDraft does not keep the
+              Imported {result.classes_imported} classes, {result.properties_imported} properties,{" "}
+              {result.concepts_imported > 0 && `${result.concepts_imported} concepts, `}
+              and {result.relationships_imported} relationships.{" "}
+              {result.deprecated_terms > 0 &&
+                `${result.deprecated_terms} deprecated terms are not in the graph, and stay deprecated in your exports. `} OntoDraft does not keep the
               content below, so it will not be in your exports. Your file is unchanged.
             </p>
             <table className="w-full text-left text-sm">

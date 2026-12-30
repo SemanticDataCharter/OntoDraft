@@ -1,7 +1,7 @@
 """Read an RDF ontology into the graph, and account for what was left out.
 
-OntoDraft keeps classes, properties and four relationships between classes. An
-ontology file can say much more. Every statement in the file is either taken in
+OntoDraft keeps classes, properties, SKOS concepts and the main relationships
+between them. An ontology file can say much more. Every statement in the file is either taken in
 or named in the report, so nothing is dropped in silence.
 """
 
@@ -18,6 +18,7 @@ from rdflib.collection import Collection
 from rdflib.namespace import DC, DCTERMS, OWL, RDF, RDFS, SKOS, XSD
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.exported_terms import is_same_term, record_deprecated
 from app.services.graph_service import GraphNode, GraphService, TermIndex
 from app.utils.labels import clean_synonyms
 
@@ -35,6 +36,11 @@ _CLASS_RELATIONSHIPS = {
     OWL.equivalentClass: "EQUIVALENT_TO",
     OWL.disjointWith: "DISJOINT_WITH",
     RDFS.seeAlso: "RELATED_TO",
+}
+_CONCEPT_RELATIONSHIPS = {
+    SKOS.broader: "BROADER",
+    SKOS.narrower: "BROADER",  # Stored the other way round.
+    SKOS.related: "RELATED_TO",
 }
 _MAX_EXAMPLES = 3
 
@@ -54,6 +60,7 @@ class ParsedOntology:
 
     nodes: dict[str, GraphNode] = field(default_factory=dict)
     edges: list[tuple[str, str, str]] = field(default_factory=list)
+    deprecated: dict[str, GraphNode] = field(default_factory=dict)
     left_out: list[LeftOut] = field(default_factory=list)
 
 
@@ -63,6 +70,8 @@ class ImportCounts:
 
     classes: int = 0
     properties: int = 0
+    concepts: int = 0
+    deprecated: int = 0
     relationships: int = 0
     already_there: int = 0
 
@@ -98,6 +107,8 @@ def read_ontology(g: RdfGraph) -> ParsedOntology:
     parsed = ParsedOntology()
     report = _Report()
     used: set[tuple] = set()
+    deprecated = {s for s, o in g.subject_objects(OWL.deprecated) if o == Literal(True)}
+    used.update((s, OWL.deprecated, Literal(True)) for s in deprecated)
 
     def text_of(subject: URIRef, predicate: URIRef) -> str:
         """Take one text: English or without a language first, then by language."""
@@ -127,11 +138,22 @@ def read_ontology(g: RdfGraph) -> ParsedOntology:
     def add_node(subject: URIRef, node_type: str, properties: dict | None = None) -> None:
         uri = str(subject)
         local_name = uri.rstrip("#/").rsplit("#", 1)[-1].rsplit("/", 1)[-1]
-        label = text_of(subject, RDFS.label) or local_name or uri
+        # A name given both ways is one name; a second, different one is reported.
+        order = (RDFS.label, SKOS.prefLabel)
+        if node_type == "concept":
+            order = (SKOS.prefLabel, RDFS.label)
+        label = text_of(subject, order[0]) or text_of(subject, order[1]) or local_name or uri
+        for predicate in order:
+            for value in g.objects(subject, predicate):
+                if str(value) == label:
+                    used.add((subject, predicate, value))
         properties = dict(properties or {})
+        if definition := text_of(subject, SKOS.definition):
+            properties["definition"] = definition
         if names := clean_synonyms(synonyms_of(subject), label):
             properties["synonyms"] = names
-        parsed.nodes[uri] = GraphNode(
+        kept = parsed.deprecated if subject in deprecated else parsed.nodes
+        kept[uri] = GraphNode(
             uri=uri,
             label=label,
             description=text_of(subject, RDFS.comment),
@@ -139,18 +161,24 @@ def read_ontology(g: RdfGraph) -> ParsedOntology:
             properties=properties,
         )
 
-    def is_class(term: object) -> bool:
+    def is_known(subject: URIRef) -> bool:
+        return str(subject) in parsed.nodes or str(subject) in parsed.deprecated
+
+    def is_kind(term: object, node_type: str) -> bool:
         return (
             isinstance(term, URIRef)
             and str(term) in parsed.nodes
-            and parsed.nodes[str(term)].node_type == "class"
+            and parsed.nodes[str(term)].node_type == node_type
         )
+
+    def is_class(term: object) -> bool:
+        return is_kind(term, "class")
 
     # -- Classes --
     for class_type in _CLASS_TYPES:
         for subject in sorted(s for s in g.subjects(RDF.type, class_type) if isinstance(s, URIRef)):
             used.add((subject, RDF.type, class_type))
-            if subject != OWL.Thing and str(subject) not in parsed.nodes:
+            if subject != OWL.Thing and not is_known(subject):
                 add_node(subject, "class")
 
     for predicate, edge_type in _CLASS_RELATIONSHIPS.items():
@@ -169,13 +197,28 @@ def read_ontology(g: RdfGraph) -> ParsedOntology:
         for subject in sorted(
             s for s in g.subjects(RDF.type, property_type) if isinstance(s, URIRef)
         ):
-            uri = str(subject)
-            if uri in parsed.nodes:
+            if is_known(subject):
                 continue  # Also a class, or a second property type: reported below.
             used.add((subject, RDF.type, property_type))
             add_node(subject, "property", {"property_type": kind})
+            if subject in deprecated:
+                continue
             for predicate, edge_type in ((RDFS.domain, "DOMAIN"), (RDFS.range, "RANGE")):
                 _read_ends(g, parsed, report, used, subject, predicate, edge_type, is_class)
+
+    # -- SKOS concepts: terms that do not say whether they are classes or properties --
+    for subject in sorted(
+        s for s in g.subjects(RDF.type, SKOS.Concept) if isinstance(s, URIRef)
+    ):
+        if not is_known(subject):
+            used.add((subject, RDF.type, SKOS.Concept))
+            add_node(subject, "concept")
+    for predicate, edge_type in _CONCEPT_RELATIONSHIPS.items():
+        for subject, target in sorted(g.subject_objects(predicate), key=lambda t: tuple(map(str, t))):
+            if is_kind(subject, "concept") and is_kind(target, "concept"):
+                ends = (target, subject) if predicate == SKOS.narrower else (subject, target)
+                parsed.edges.append((str(ends[0]), edge_type, str(ends[1])))
+                used.add((subject, predicate, target))
 
     _account_for_the_rest(g, parsed, report, used)
     parsed.left_out = report.items()
@@ -233,6 +276,9 @@ def _account_for_the_rest(g, parsed, report, used) -> None:
             if subject not in pointed_to and predicate == RDF.type:
                 report.add(f"{_name(value)} statements", subject)
             continue
+        if str(subject) in parsed.deprecated:
+            report.add(f"{_name(predicate)} of deprecated terms", subject)
+            continue
         if str(subject) not in parsed.nodes:
             others.setdefault(subject, set())
             continue
@@ -240,9 +286,13 @@ def _account_for_the_rest(g, parsed, report, used) -> None:
         name = _name(predicate)
         if predicate == RDF.type:
             report.add(f"{_name(value)}, as an extra type of a term", subject)
-        elif predicate in (RDFS.label, RDFS.comment):
+        elif predicate in (RDFS.label, RDFS.comment, SKOS.prefLabel, SKOS.definition):
             report.add(f"Further {name} texts, such as other languages", subject)
-        elif predicate in _CLASS_RELATIONSHIPS or predicate in (RDFS.domain, RDFS.range):
+        elif (
+            predicate in _CLASS_RELATIONSHIPS
+            or predicate in _CONCEPT_RELATIONSHIPS
+            or predicate in (RDFS.domain, RDFS.range)
+        ):
             if isinstance(value, BNode):
                 report.add(f"{name} with an expression, such as a restriction", subject)
             else:
@@ -271,12 +321,22 @@ async def write_ontology(
     nodes: Iterable[GraphNode],
     edges: Iterable[tuple[str, str, str]],
     left_out: list[LeftOut],
+    deprecated: Iterable[GraphNode] = (),
 ) -> ImportCounts:
-    """Add parsed terms to the graph. Clashes with what is there join *left_out*."""
+    """Add parsed terms to the graph. Clashes with what is there join *left_out*.
+
+    A term in a file has its address already, given by whoever made the file.
+    It is taken as it is, so two addresses that differ only in capitals stay
+    two terms, as they are in the file.
+    """
     counts = ImportCounts()
     clashes = _Report()
     created: Counter[str] = Counter()
     for node in nodes:
+        gone = next((t for t in index.gone_from(node.uri) if t.uri == node.uri), None)
+        if gone is not None and not is_same_term(gone, node.node_type, node.label):
+            clashes.add("Terms whose address belongs to another term you exported before", node.uri)
+            continue
         outcome = await GraphService.merge_node(session, ontology_id, index, node)
         if outcome == "created":
             created[node.node_type] += 1
@@ -292,7 +352,14 @@ async def write_ontology(
             counts.relationships += 1
         elif outcome != "present":
             clashes.add("Relationships that clash with what is here", source)
+    for node in deprecated:
+        if node.uri in index.nodes:
+            clashes.add("Deprecated terms that are in use here, and stay in use", node.uri)
+        else:
+            record_deprecated(session, ontology_id, index.exported, node)
+            counts.deprecated += 1
     counts.classes = created["class"]
     counts.properties = created["property"]
+    counts.concepts = created["concept"]
     left_out.extend(clashes.items())
     return counts

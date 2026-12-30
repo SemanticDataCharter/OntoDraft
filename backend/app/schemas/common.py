@@ -47,6 +47,8 @@ class ImportResult(BaseModel):
     status: str
     classes_imported: int
     properties_imported: int
+    concepts_imported: int = 0
+    deprecated_terms: int = 0
     relationships_imported: int
     already_present: int = 0
     left_out: list[LeftOutItem] = Field(default_factory=list)

@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.0] - 2026-12-30
+
+### Added
+
+- Permanent addresses. A term in your namespace that you delete after an export is listed as deprecated (`owl:deprecated`) in later exports, and its address is never given to another term. This also holds when you restore an earlier version, and when you move an export to another installation. Undo, or a term of the same name and kind, brings it back.
+- Definitions (`skos:definition`), beside the description. You can edit them, and imports and exports hold them.
+- SKOS vocabularies can be imported. A concept becomes an untyped term with its names and definition, and is exported as a `skos:Concept`. `skos:broader`, `skos:narrower` and `skos:related` are kept.
+- An import reads deprecated terms, keeps them out of the graph and exports them as deprecated.
+- The database is brought up to date when OntoDraft starts. If that fails, OntoDraft stops with the reason and changes nothing.
+
+### Changed
+
+- One place gives out addresses. Leave the address empty when you add a class, and it is made from the label: "Water pump" becomes `WaterPump`. Two addresses that differ only in capitals count as the same one.
+- A drafted property with the name of a class, such as "owner" beside "Owner", gets an address of its own (`ownerProperty`) and is no longer left out when the two addresses are equal.
+- Every term in an ontology from an earlier version counts as exported, because earlier versions did not record exports.
+
+### Fixed
+
+- Editing or deleting a property said that it worked and changed nothing. Both now work, and an address that does not exist is an error.
+- Undoing a delete also brings back the relationships of the term.
+- Clearing the description of a term works.
+- A named relationship is no longer exported at the address of a class with the same name.
+
 ## [4.1.0] - 2026-12-30
 
 ### Added

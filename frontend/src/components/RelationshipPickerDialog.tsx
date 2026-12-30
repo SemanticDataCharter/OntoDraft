@@ -12,6 +12,7 @@ import {
 
 const RELATIONSHIP_TYPES = [
   "SUBCLASS_OF",
+  "BROADER",
   "HAS_PROPERTY",
   "RELATED_TO",
   "EQUIVALENT_TO",

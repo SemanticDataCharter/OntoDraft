@@ -27,6 +27,9 @@ export interface Outline {
   columns: number;
 }
 
+/** The relationships that place a term below another one. */
+export const TREE_EDGES = new Set(["SUBCLASS_OF", "BROADER", "DOMAIN"]);
+
 export const INDENT = 28;
 const ROW_GAP = 10;
 const BLOCK_GAP = 34;
@@ -90,7 +93,7 @@ function buildForest(
     (a, b) => place(a.source) - place(b.source) || place(a.target) - place(b.target),
   );
   for (const edge of ordered) {
-    if (edge.edge_type !== "SUBCLASS_OF" && edge.edge_type !== "DOMAIN") continue;
+    if (!TREE_EDGES.has(edge.edge_type)) continue;
     // The first parent places a term. A loop of parents stays open.
     if (!byId.has(edge.source) || !byId.has(edge.target)) continue;
     if (parentEdge.has(edge.source) || isAncestor(edge.source, edge.target)) continue;

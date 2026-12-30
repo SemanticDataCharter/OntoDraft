@@ -21,7 +21,20 @@ finish() {
 trap finish EXIT
 api=http://localhost:$port/api
 
+# Data from 4.1.0, the first version people could install, survives the upgrade.
+ONTODRAFT_IMAGE=ghcr.io/semanticdatacharter/ontodraft:4.1.0 ontodraft up --port $port
+old=$(curl -sf -X POST $api/ontologies -H 'Content-Type: application/json' \
+  -d '{"name": "Old", "namespace_uri": "https://example.org/old#"}' \
+  | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+for name in Pump Valve; do
+  curl -sf -X POST "$api/ontologies/$old/classes" -H 'Content-Type: application/json' \
+    -d "{\"uri\": \"https://example.org/old#$name\", \"label\": \"$name\"}" >/dev/null
+done
+
 ontodraft up --port $port
+curl -sf -X DELETE "$api/ontologies/$old/classes/https%3A%2F%2Fexample.org%2Fold%23Valve" >/dev/null
+turtle=$(curl -sf "$api/ontologies/$old/export?format=ttl")
+[[ $turtle == *'rdfs:label "Pump"'* && $turtle == *'owl:deprecated true'* ]]
 page=$(curl -sf "http://localhost:$port/ontologies/new")
 [[ $page == *'<div id="root">'* ]]
 id=$(curl -sf -X POST $api/ontologies -H 'Content-Type: application/json' \
