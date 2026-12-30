@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.ontology import Ontology
-from app.services.export_service import export_ontology
+from app.services.export_service import export_for_download
 
 logger = logging.getLogger(__name__)
 
@@ -68,9 +68,7 @@ async def export_ontology_route(
     ontology = await _get_ontology_or_404(ontology_id, session)
 
     try:
-        content = await export_ontology(
-            session, ontology_id, fmt=format, namespace_uri=ontology.namespace_uri,
-        )
+        content = await export_for_download(session, ontology, format)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -36,9 +36,11 @@ export interface GraphNode {
   id: string;
   uri: string;
   label: string;
-  node_type: "class" | "property" | "individual";
+  /** A concept is a term that does not say yet whether it is a class or a property. */
+  node_type: "class" | "property" | "individual" | "concept";
   properties: Record<string, unknown>;
   description: string;
+  definition: string;
   synonyms: string[];
 }
 
@@ -56,9 +58,14 @@ export interface GraphData {
 }
 
 export interface ClassCreate {
-  uri: string;
+  /** Left out, the server makes the address from the label. */
+  uri?: string;
   label: string;
+  node_type?: GraphNode["node_type"];
+  property_type?: string;
+  range_datatype?: string;
   description?: string;
+  definition?: string;
   synonyms?: string[];
   parent_uri?: string;
 }
@@ -66,6 +73,7 @@ export interface ClassCreate {
 export interface ClassUpdate {
   label?: string;
   description?: string;
+  definition?: string;
   synonyms?: string[];
 }
 
@@ -121,6 +129,8 @@ export interface ImportResult {
   status: string;
   classes_imported: number;
   properties_imported: number;
+  concepts_imported: number;
+  deprecated_terms: number;
   relationships_imported: number;
   already_present: number;
   left_out: LeftOutItem[];

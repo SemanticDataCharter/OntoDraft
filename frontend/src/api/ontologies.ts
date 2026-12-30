@@ -6,6 +6,7 @@ import type {
   OntologyUpdate,
   Document,
   GraphData,
+  GraphNode,
   ClassCreate,
   ClassUpdate,
   RelationshipCreate,
@@ -194,7 +195,7 @@ export function useAddClass(ontologyId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: ClassCreate) => {
-      const { data } = await apiClient.post(
+      const { data } = await apiClient.post<GraphNode>(
         `/ontologies/${ontologyId}/classes`,
         payload,
       );

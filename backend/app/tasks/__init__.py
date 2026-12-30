@@ -3,9 +3,13 @@
 Provides the shared ``celery_app`` instance used by all task modules.
 """
 
+import asyncio
+
 from celery import Celery
+from celery.signals import worker_init
 
 from app.config import get_settings
+from app.migrations import upgrade_database
 
 settings = get_settings()
 
@@ -36,3 +40,14 @@ celery_app.autodiscover_tasks(["app.tasks"])
 
 # Explicit task imports so Celery can find them at worker startup
 from app.tasks import processing  # noqa: E402, F401
+
+
+@worker_init.connect
+def _upgrade_database(**_kwargs: object) -> None:
+    """The worker starts beside the server, so it cannot count on the server's upgrade."""
+    if settings.AUTO_CREATE_TABLES:
+        try:
+            asyncio.run(upgrade_database(settings.DATABASE_URL))
+        except Exception as exc:
+            # Celery logs an exception raised here and carries on.
+            raise SystemExit(f"The database could not be upgraded: {exc}") from exc

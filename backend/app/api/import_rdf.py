@@ -104,27 +104,34 @@ async def import_rdf(
 
     # --- Pick out what we keep, and account for the rest ---
     parsed = read_ontology(g)
-    if not parsed.nodes:
+    if not parsed.nodes and not parsed.deprecated:
         found = "; ".join(f"{item.count} {item.what}" for item in parsed.left_out[:5])
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Nothing was imported: the file has no OWL or RDFS classes and no OWL "
-            f"properties. It holds: {found or 'only statements about the ontology itself'}.",
+            detail="Nothing was imported: the file has no OWL or RDFS classes, no OWL "
+            f"properties and no SKOS concepts. It holds: {found or 'only statements about the ontology itself'}.",
         )
 
     # --- Write it. An error undoes the whole import. ---
     await GraphService.create_graph(session, ontology_id)
     index = await GraphService.load_index(session, ontology_id)
     counts = await write_ontology(
-        session, ontology_id, index, parsed.nodes.values(), parsed.edges, parsed.left_out
+        session, ontology_id, index, parsed.nodes.values(), parsed.edges, parsed.left_out,
+        parsed.deprecated.values(),
     )
     ontology.status = OntologyStatus.READY  # type: ignore[assignment]
     await session.commit()
 
     message = (
         f"Imported {counts.classes} classes, {counts.properties} properties, "
-        f"{counts.relationships} relationships."
+        + (f"{counts.concepts} concepts, " if counts.concepts else "")
+        + f"{counts.relationships} relationships."
     )
+    if counts.deprecated:
+        message += (
+            f" {counts.deprecated} deprecated terms are not in the graph. "
+            "Exports list them as deprecated."
+        )
     if counts.already_there:
         message += f" {counts.already_there} terms were already here and keep their text."
     if parsed.left_out:
@@ -135,6 +142,8 @@ async def import_rdf(
         status="ok",
         classes_imported=counts.classes,
         properties_imported=counts.properties,
+        concepts_imported=counts.concepts,
+        deprecated_terms=counts.deprecated,
         relationships_imported=counts.relationships,
         already_present=counts.already_there,
         left_out=[LeftOutItem(**vars(item)) for item in parsed.left_out],

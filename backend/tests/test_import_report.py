@@ -36,14 +36,32 @@ def test_a_file_that_fits_leaves_nothing_out():
     assert (NS + "Pump", "SUBCLASS_OF", NS + "Machine") in parsed.edges
 
 
-def test_a_vocabulary_reads_nothing_and_says_why():
+def test_a_vocabulary_is_read_as_untyped_terms():
     parsed, left_out = read("""
         :scheme a skos:ConceptScheme .
         :pump a skos:Concept ; skos:prefLabel "Pump" ; skos:definition "Moves a fluid." .
         :valve a skos:Concept ; skos:prefLabel "Valve" .
     """)
-    assert not parsed.nodes
-    assert left_out == {"skos:Concept terms": 2, "skos:ConceptScheme terms": 1}
+    assert {node.node_type for node in parsed.nodes.values()} == {"concept"}
+    assert parsed.nodes[NS + "pump"].label == "Pump"
+    assert parsed.nodes[NS + "pump"].definition == "Moves a fluid."
+    assert left_out == {"skos:ConceptScheme terms": 1}
+
+
+def test_names_and_deprecation_are_accounted_for():
+    parsed, left_out = read("""
+        :a a owl:Class ; rdfs:label "Pump" ; skos:prefLabel "Pump"@en .
+        :b a owl:Class ; rdfs:label "Valve" ; skos:prefLabel "Tap" .
+        :old a owl:Class ; rdfs:label "Old pump" ; owl:deprecated true ; rdfs:subClassOf :a .
+        :c a owl:Class ; rdfs:label "C" ; owl:deprecated false .
+    """)
+    assert set(parsed.nodes) == {NS + "a", NS + "b", NS + "c"}
+    assert parsed.deprecated[NS + "old"].label == "Old pump"
+    assert left_out == {
+        "Further skos:prefLabel texts, such as other languages": 1,
+        "rdfs:subClassOf of deprecated terms": 1,
+        "owl:deprecated": 1,
+    }
 
 
 def test_everything_left_out_is_named():

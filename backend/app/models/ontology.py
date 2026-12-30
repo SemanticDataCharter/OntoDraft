@@ -7,11 +7,13 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     ForeignKey,
     Integer,
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -69,6 +71,11 @@ class Ontology(Base):
     updated_at: Mapped[datetime | None] = mapped_column(
         onupdate=func.now(),
         server_default=func.now(),
+    )
+    # False for an ontology from before 4.2.0, until its terms are recorded as
+    # exported: nobody can say whether they were.
+    exports_recorded: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=text("true"), nullable=False
     )
 
     # -- Relationships --
@@ -204,3 +211,29 @@ class ConceptProvenance(Base):
         return (
             f"<ConceptProvenance id={self.id!r} concept_uri={self.concept_uri!r}>"
         )
+
+
+class ExportedTerm(Base):
+    """A term that left OntoDraft in an export, as it was last known.
+
+    Its address is permanent: something outside may point to it. When the term
+    is no longer in the graph, exports list it as deprecated. Kept outside the
+    graph, because restoring a version rebuilds the graph.
+    """
+
+    __tablename__ = "exported_terms"
+
+    ontology_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ontologies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    uri: Mapped[str] = mapped_column(Text, nullable=False)
+    rdf_type: Mapped[str] = mapped_column(String(64), nullable=False)  # such as "owl:Class"
+    label: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    definition: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    synonyms: Mapped[list | None] = mapped_column(JSON, nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<ExportedTerm ontology_id={self.ontology_id!r} uri={self.uri!r}>"

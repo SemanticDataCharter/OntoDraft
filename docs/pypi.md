@@ -31,7 +31,7 @@ To draft from documents, add the key of your language model provider (OpenAI, An
 
 **Run it on your own machine.** OntoDraft has no sign-in, so it is reachable from your machine only. The text of your documents goes to the language model provider you configure.
 
-To upgrade, run `pip install --upgrade ontodraft` and `ontodraft up`. Your ontologies stay.
+To upgrade, run `pip install --upgrade ontodraft` and `ontodraft up`. Your ontologies stay, and OntoDraft brings its database up to date by itself.
 
 ## More
 

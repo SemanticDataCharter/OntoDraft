@@ -36,6 +36,14 @@ test("properties come first, then subclasses, indented below their class", () =>
   assert.deepEqual([...treeEdges].sort(), ["Gear-SUBCLASS_OF-Pump", "speed-DOMAIN-Pump"]);
 });
 
+test("a narrower concept is indented below the broader one", () => {
+  const { at, treeEdges } = check(["Customer", "Reseller"].map((id) => node(id)), [
+    edge("Reseller", "Customer", "BROADER"),
+  ]);
+  assert.ok(at.Customer.x < at.Reseller.x);
+  assert.deepEqual([...treeEdges], ["Reseller-BROADER-Customer"]);
+});
+
 test("a term with two parents has one place", () => {
   const { treeEdges } = check(
     ["A", "B", "C"].map((id) => node(id)),

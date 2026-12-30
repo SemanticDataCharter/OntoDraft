@@ -7,7 +7,7 @@ Your ontology does not become a data model. It supplies the terms a model links 
 ## Before you export
 
 1. **Check the namespace.** Once a published component links to one of your terms, it holds that address permanently. Set your own namespace when you create the ontology in OntoDraft. The form in SDCStudio does not change the addresses in the file.
-2. **Label every term, and describe it.** SDCStudio finds terms by their labels and descriptions. A term with no label is never suggested. Use the full name as the label, and keep abbreviations and other names as synonyms: "Systolic Blood Pressure", with the synonym "SBP". OntoDraft does this for the terms it drafts. The export holds synonyms as `skos:altLabel`, which the automatic search for links does not read.
+2. **Label every term, and describe it.** SDCStudio finds terms by their labels, descriptions and definitions. A term with no label is never suggested. Use the full name as the label, and keep abbreviations and other names as synonyms: "Systolic Blood Pressure", with the synonym "SBP". OntoDraft does this for the terms it drafts. The export holds synonyms as `skos:altLabel`, which the automatic search for links does not read.
 3. **Name your relationships.** A named relationship becomes a property. One you leave unnamed is exported as `rdfs:seeAlso`, which only says that two terms are related.
 4. **Review the draft.** Remove what the language model got wrong.
 
@@ -53,6 +53,8 @@ If you publish in a public project and a component links to a term found only in
 
 ## Changing the ontology later
 
-Use **Replace file** on the ontology's page. Every project it is attached to uses the new version at once. Components already published keep the links they have, so do not reuse an old address for a new meaning.
+Use **Replace file** on the ontology's page. Every project it is attached to uses the new version at once. Components already published keep the links they have, so an address must never get a new meaning. OntoDraft 4.2.0 and later see to that: a term you delete after an export stays in the file, marked as deprecated, and its address is not given to another term.
+
+SDCStudio does not read that mark yet, so **Suggest links** can still offer a deprecated term. Check that a term is still in your ontology before you keep a link to it.
 
 For the full rules, see SDCStudio's [Semantic Enhancement Guide](https://axius-sdc.com/docs/user-guides/semantic-enhancement.html).

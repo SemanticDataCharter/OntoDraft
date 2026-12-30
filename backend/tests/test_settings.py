@@ -8,7 +8,7 @@ import pytest
 
 from app.config import Settings
 from app.database import _interpolate_cypher
-from app.services.graph_service import resolve_address
+from app.utils.addresses import resolve_address
 
 ROOT = Path(__file__).resolve().parents[2]
 

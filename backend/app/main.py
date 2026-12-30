@@ -18,10 +18,11 @@ from sqlalchemy import select, text
 
 from app.api import api_router
 from app.config import get_settings
-from app.database import async_engine, async_session_factory, fix_misplaced_tables, init_db
-from app.models.base import Base
+from app.database import async_session_factory, init_db
+from app.migrations import upgrade_database
 from app.models.user import User
 from app.schemas.common import StatusResponse
+from app.services.export_service import record_earlier_exports
 from app.services.graph_service import GraphService
 
 logger = logging.getLogger(__name__)
@@ -46,26 +47,10 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     # Ensure the upload directory exists.
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
 
-    # Move any tables that were accidentally created in ag_catalog to public.
-    try:
-        await fix_misplaced_tables()
-    except Exception:
-        logger.warning(
-            "Misplaced-table migration check failed (database may not be ready).",
-            exc_info=True,
-        )
-
-    # Auto-create tables if configured (default: True for development)
+    # The database must have the form this version needs. If it cannot get it,
+    # stop: running on would lose or damage ontologies.
     if settings.AUTO_CREATE_TABLES:
-        try:
-            async with async_engine.begin() as conn:
-                await conn.run_sync(Base.metadata.create_all)
-            logger.info("Database tables created / verified.")
-        except Exception:
-            logger.warning(
-                "Auto-create tables failed. The database may not be ready yet.",
-                exc_info=True,
-            )
+        await upgrade_database(settings.DATABASE_URL)
 
     # Initialise database (AGE extension, default graph).
     try:
@@ -96,7 +81,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception:
         logger.warning(
             "Could not seed default user -- database tables may not exist yet. "
-            "Run Alembic migrations first.",
+            "",
             exc_info=True,
         )
 
@@ -137,6 +122,13 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
             exc_info=True,
         )
 
+    # Ontologies from before 4.2.0 have no record of what was exported.
+    try:
+        async with async_session_factory() as session:
+            await record_earlier_exports(session)
+    except Exception:
+        logger.exception("Could not record earlier exports. Tried again at the next start.")
+
     yield  # Application is running.
 
     logger.info("Shutting down OntoDraft API ...")
@@ -148,7 +140,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 
 app = FastAPI(
     title="OntoDraft API",
-    version="4.1.0",
+    version="4.2.0",
     description="Generate ontologies from documents using LLMs.",
     lifespan=lifespan,
     redirect_slashes=False,

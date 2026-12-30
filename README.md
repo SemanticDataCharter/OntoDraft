@@ -45,11 +45,13 @@ Toggle edit mode to modify your ontology directly on the graph canvas. Right-cli
 
 ### Import Existing Ontologies
 
-Already have an ontology? Import it directly. The Create Ontology wizard offers an "Import existing ontology" mode that accepts Turtle (.ttl), OWL/RDF-XML (.owl, .rdf), and JSON-LD (.jsonld) files. OntoDraft reads the classes, the properties and the relationships between them, with no LLM processing. It then lists what it left out, such as restrictions, individuals or labels in other languages, so you know what will not be in your exports. A file with no classes and no properties, such as a SKOS vocabulary, is refused with the reason.
+Already have an ontology? Import it directly. The Create Ontology wizard offers an "Import existing ontology" mode that accepts Turtle (.ttl), OWL/RDF-XML (.owl, .rdf), and JSON-LD (.jsonld) files. OntoDraft reads the classes, the properties, the concepts of a SKOS vocabulary and the relationships between them, with no LLM processing. A SKOS concept becomes an **untyped term**, because a vocabulary does not say whether a concept is a class or a property. It then lists what it left out, such as restrictions, individuals or labels in other languages, so you know what will not be in your exports. A file with no classes, properties or concepts is refused with the reason.
 
 ### One Term, One Address
 
-Adding documents or importing a file completes the terms you already have. It never adds a second term at the same address, and it never replaces text that is there.
+Adding documents or importing a file completes the terms you already have. It never adds a second term at the same address, and it never replaces text that is there. Two addresses that differ only in capitals count as the same one, so a property "owner" beside a class "Owner" gets the address `ownerProperty`.
+
+**An address is permanent once you export it.** Somebody may have linked to it. If you delete an exported term, later exports list it with `owl:deprecated true`, and OntoDraft does not give its address to another term. Undo, or adding a term of the same name and kind, brings it back. This covers the terms in your own namespace, not terms you imported from somebody else's.
 
 ### Ontology Browser
 
@@ -59,7 +61,7 @@ Browse and manage your ontologies from the dashboard. Each ontology tracks its p
 
 ### Search and Inspect
 
-Search for terms by name or synonym, and see a term's synonyms, description and relationships in the side panel. Labels are full names, and abbreviations are kept as synonyms.
+Search for terms by name or synonym, and see a term's synonyms, description, definition and relationships in the side panel. Labels are full names, and abbreviations are kept as synonyms.
 
 ![Search node](docs/screenshots/search-node.png)
 
@@ -269,6 +271,8 @@ The graph tests need Apache AGE and are skipped without it. To run them, start `
 - [x] Import existing ontology files (.ttl, .owl, .rdf, .jsonld)
 - [x] Semantic diff between ontology versions (git-style diff)
 - [x] Compatibility checks for breaking changes (schema-registry style)
+- [x] Permanent addresses for exported terms
+- [x] SKOS vocabularies and definitions
 - [ ] SHACL violation visualization in graph editor
 - [ ] Dry-run replay of agent tasks against ontology changes
 - [ ] MCP server

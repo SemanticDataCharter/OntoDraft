@@ -26,7 +26,7 @@ from app.models.base import Base
 from app.models.ontology import Ontology, OntologyVersion
 from app.models.user import User
 from app.services.export_service import export_ontology
-from app.services.graph_service import GraphService
+from app.services.graph_service import GraphNode, GraphService
 from app.services.ontology_service import create_version, rollback_version
 
 URL = os.environ.get("ONTODRAFT_TEST_DATABASE_URL")
@@ -115,7 +115,7 @@ async def test_the_same_documents_twice(db, ontology_id):
 
 async def test_text_is_completed_but_never_replaced(db, ontology_id):
     await GraphService.build_from_llm_output(db, ontology_id, PUMPS, NS)
-    await GraphService.update_class(db, ontology_id, NS + "Pump", label="Water pump", description="")
+    await GraphService.update_term(db, ontology_id, NS + "Pump", label="Water pump", description="")
     later = {"classes": [
         {"uri": NS + "Pump", "label": "PUMP", "description": "Other text"},
         {"uri": "Machine", "label": "MACHINE", "description": "Does work."},
@@ -143,11 +143,11 @@ async def test_what_cannot_be_added_is_named(db, ontology_id):
         db, ontology_id,
         {
             "classes": [{"uri": "Pump", "label": "Pump", "parent": "Nowhere"}],
-            "properties": [{"uri": "Pump", "label": "Pump", "domain": "Pump", "range": "Pump"}],
+            "properties": [{"uri": "Pump", "label": "Pump", "domain": "Pump", "range": "Nowhere"}],
         },
         NS,
     )
-    assert result.created == 1
+    assert result.created == 2  # The property gets an address of its own.
     assert len(result.skipped) == 2
 
 
@@ -156,7 +156,9 @@ async def test_what_cannot_be_added_is_named(db, ontology_id):
     ["costs $$5$$ to run", "the $uri and $label", "it's \\ a :name\n[:RANGE] \"x\" 100%", "é 水 🙂"],
 )
 async def test_any_text_is_stored_as_written(db, ontology_id, value):
-    await GraphService.add_class(db, ontology_id, NS + "X", label="X", description=value)
+    await GraphService.add_term(
+        db, ontology_id, NS, GraphNode(uri=NS + "X", label="X", description=value)
+    )
     nodes, _ = await contents(db, ontology_id)
     assert nodes["X"].description == value
 
@@ -166,7 +168,7 @@ async def test_restoring_a_version_brings_everything_back(db, ontology_id):
     before = await contents(db, ontology_id)
     turtle = await export_ontology(db, ontology_id, "ttl", NS)
     version = await create_version(db, ontology_id)
-    await GraphService.delete_class(db, ontology_id, NS + "Pump")
+    await GraphService.delete_term(db, ontology_id, NS + "Pump")
 
     await rollback_version(db, ontology_id, version.id)
 
@@ -223,10 +225,10 @@ async def test_export_then_import_gives_the_same_ontology(db, ontology_id, clien
 
 
 async def test_an_import_that_reads_nothing_is_an_error(ontology_id, client):
-    skos = b"<https://d.test/a> a <http://www.w3.org/2004/02/skos/core#Concept> ."
+    skos = b"<https://d.test/a> a <http://www.w3.org/2004/02/skos/core#ConceptScheme> ."
     answer = await client.post(f"/api/ontologies/{ontology_id}/import", files={"file": ("a.ttl", skos)})
     assert answer.status_code == 400
-    assert "1 skos:Concept terms" in answer.json()["message"]
+    assert "1 skos:ConceptScheme terms" in answer.json()["message"]
 
 
 async def test_the_editor_cannot_double_a_term_or_a_relationship(ontology_id, client):

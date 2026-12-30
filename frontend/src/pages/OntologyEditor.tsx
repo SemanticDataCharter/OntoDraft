@@ -264,8 +264,9 @@ export default function OntologyEditor() {
     async (nodeUri: string) => {
       const node = graphDataRef.current?.nodes.find((n) => n.uri === nodeUri);
       const capturedLabel = node?.label ?? "";
-      const capturedDescription = node?.description ?? "";
-      const capturedSynonyms = node?.synonyms ?? [];
+      const capturedEdges = (graphDataRef.current?.edges ?? []).filter(
+        (e) => e.source === nodeUri || e.target === nodeUri,
+      );
 
       try {
         await deleteClass.mutateAsync(nodeUri);
@@ -278,12 +279,25 @@ export default function OntologyEditor() {
             await deleteClass.mutateAsync(nodeUri);
           },
           undoAction: async () => {
+            if (!node) return;
+            const { property_type, range_datatype } = node.properties as Record<string, string>;
             await addClass.mutateAsync({
               uri: nodeUri,
-              label: capturedLabel,
-              description: capturedDescription || undefined,
-              synonyms: capturedSynonyms,
+              label: node.label,
+              node_type: node.node_type,
+              property_type,
+              range_datatype,
+              description: node.description,
+              definition: node.definition,
+              synonyms: node.synonyms,
             });
+            for (const edge of capturedEdges) {
+              await addRelationship.mutateAsync({
+                source_uri: edge.source,
+                target_uri: edge.target,
+                relationship_type: edge.edge_type,
+              });
+            }
           },
           description: `Delete Class '${capturedLabel}'`,
         });
@@ -291,13 +305,13 @@ export default function OntologyEditor() {
         toast.error("Failed to delete node");
       }
     },
-    [deleteClass, addClass, setSelectedNode, pushAction],
+    [deleteClass, addClass, addRelationship, setSelectedNode, pushAction],
   );
 
   const handleContextAddClass = useCallback(
-    async (uri: string, label: string, description?: string) => {
+    async (givenUri: string | undefined, label: string, description?: string) => {
       try {
-        await addClass.mutateAsync({ uri, label, description });
+        const { uri } = await addClass.mutateAsync({ uri: givenUri, label, description });
         toast.success("Class added");
         setAddClassDialogOpen(false);
         pushAction({
@@ -310,8 +324,10 @@ export default function OntologyEditor() {
           },
           description: `Add Class '${label}'`,
         });
-      } catch {
-        toast.error("Failed to add class");
+        return true;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Failed to add class");
+        return false;
       }
     },
     [addClass, deleteClass, pushAction],
@@ -482,7 +498,8 @@ export default function OntologyEditor() {
             <DialogTitle>Delete Node</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete &quot;{deleteConfirm?.nodeLabel}&quot;? This will
-              also remove all connected relationships. This action cannot be undone.
+              also remove all connected relationships. If you exported this ontology before, later
+              exports list the term as deprecated, and no other term can have its address.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -506,7 +523,6 @@ export default function OntologyEditor() {
         onOpenChange={setAddClassDialogOpen}
         onSubmit={handleContextAddClass}
         isPending={addClass.isPending}
-        namespaceUri={ontology?.namespace_uri}
       />
 
       {/* Relationship Type Picker (drag-to-connect) */}

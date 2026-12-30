@@ -18,9 +18,10 @@ class GraphNode(BaseModel):
     id: str
     uri: str
     label: str
-    node_type: Literal["class", "property", "individual"]
+    node_type: Literal["class", "property", "individual", "concept"]
     properties: dict = Field(default_factory=dict)
     description: str = ""
+    definition: str = ""
     synonyms: list[str] = Field(default_factory=list)
 
 
@@ -47,20 +48,26 @@ class GraphData(BaseModel):
 
 
 class ClassCreate(BaseModel):
-    """Create a new OWL class node."""
+    """Create a term: a class, unless ``node_type`` says otherwise."""
 
-    uri: str = Field(..., min_length=1)
+    # Left empty, the address is made from the label.
+    uri: str = ""
     label: str = Field(..., min_length=1)
+    node_type: Literal["class", "property", "concept"] = "class"
+    property_type: Literal["object", "datatype", "annotation"] | None = None
+    range_datatype: str | None = Field(default=None, pattern=r"^xsd:\w+$")
     description: str = ""
+    definition: str = ""
     synonyms: list[str] = Field(default_factory=list)
     parent_uri: str | None = None
 
 
 class ClassUpdate(BaseModel):
-    """Partial update for an OWL class node."""
+    """Partial update for a term of any kind."""
 
     label: str | None = None
     description: str | None = None
+    definition: str | None = None
     synonyms: list[str] | None = None
 
 

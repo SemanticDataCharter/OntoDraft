@@ -17,6 +17,7 @@ from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
+    AsyncConnection,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
@@ -99,25 +100,19 @@ async def init_db() -> None:
 _MANAGED_TABLES = ("users", "ontologies", "documents", "ontology_versions", "concept_provenance")
 
 
-async def fix_misplaced_tables() -> None:
+async def fix_misplaced_tables(conn: AsyncConnection) -> None:
     """Move application tables from ag_catalog to public if they were created there by mistake."""
-    async with async_engine.begin() as conn:
-        for table in _MANAGED_TABLES:
-            row = await conn.execute(
-                text(
-                    "SELECT 1 FROM information_schema.tables "
-                    "WHERE table_schema = 'ag_catalog' AND table_name = :tbl"
-                ),
-                {"tbl": table},
-            )
-            if row.scalar_one_or_none() is not None:
-                logger.warning(
-                    "Table %r found in ag_catalog — moving to public.", table
-                )
-                await conn.execute(
-                    text(f'ALTER TABLE ag_catalog."{table}" SET SCHEMA public;')
-                )
-    logger.info("Misplaced-table migration check complete.")
+    for table in _MANAGED_TABLES:
+        row = await conn.execute(
+            text(
+                "SELECT 1 FROM information_schema.tables "
+                "WHERE table_schema = 'ag_catalog' AND table_name = :tbl"
+            ),
+            {"tbl": table},
+        )
+        if row.scalar_one_or_none() is not None:
+            logger.warning("Table %r found in ag_catalog, moving to public.", table)
+            await conn.execute(text(f'ALTER TABLE ag_catalog."{table}" SET SCHEMA public;'))
 
 
 # ---------------------------------------------------------------------------
