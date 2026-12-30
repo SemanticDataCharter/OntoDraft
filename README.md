@@ -2,6 +2,11 @@
 
 **Draft an ontology from your documents, then finish it in a graph editor.**
 
+[![PyPI](https://img.shields.io/pypi/v/ontodraft.svg)](https://pypi.org/project/ontodraft/)
+[![CI](https://github.com/SemanticDataCharter/OntoDraft/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SemanticDataCharter/OntoDraft/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![SDC4](https://img.shields.io/badge/SDC-Generation_4-green.svg)](https://github.com/SemanticDataCharter/SDCRM)
+
 OntoDraft is an open-source ontology generator and editor. Give it PDF, Word, text or Markdown files, and a large language model you choose proposes classes, properties and relationships. You correct the draft on a graph canvas and export standard OWL as Turtle, RDF/XML or JSON-LD.
 
 The draft is a starting point. A person who knows the subject should review every term before anyone relies on it.
@@ -92,15 +97,24 @@ The Turtle file works in any tool that reads OWL. One use is [SDCStudio](https:/
 
 ## Quick Start
 
-### Prerequisites
+You need [Docker](https://docs.docker.com/get-docker/) with Compose 2, running, and Python 3.11 or later.
 
-| Dependency     | Version | Notes                              |
-|----------------|---------|------------------------------------|
-| Docker         | 20.10+  | Required                           |
-| Docker Compose | 2.0+    | Required                           |
-| LLM API key   | --      | Azure OpenAI, OpenAI, Anthropic, or Google |
+```bash
+pip install ontodraft
+ontodraft up
+```
 
-### Setup
+Open http://localhost:8642. The first start downloads the container images.
+
+To draft from documents, add the key of your language model provider to the settings file and run `ontodraft up` again. `ontodraft settings` prints where the file is. Without a key you can still import, edit and export ontologies.
+
+`ontodraft down` stops it and keeps your ontologies. `ontodraft --help` lists the other commands.
+
+On a Mac with Apple silicon, Docker runs the database under emulation, because Apache AGE publishes this version for Intel and AMD processors only.
+
+### From a clone
+
+Use this to change the code. It reloads as you edit. It keeps its own data, apart from the `ontodraft` command's.
 
 ```bash
 # Clone the repository
@@ -177,7 +191,7 @@ docker compose down -v     # stop, wipe data
 
 ## Configuration
 
-All configuration is via environment variables. Copy `.env.example` to `.env` and adjust.
+All configuration is via environment variables. With the `ontodraft` command they are in the file that `ontodraft settings` names, and only the `ONTODRAFT_` ones apply. In a clone, copy `.env.example` to `.env`.
 
 | Variable                       | Default       | Description                            |
 |--------------------------------|---------------|----------------------------------------|
@@ -246,6 +260,7 @@ The graph tests need Apache AGE and are skipped without it. To run them, start `
 - [x] Ontology versioning
 - [x] Real-time progress via WebSocket
 - [x] Docker Compose orchestration
+- [x] `pip install ontodraft`, with a ready-made container image
 - [x] Robust WebSocket reconnect with dormant mode
 - [x] Visual graph editing (drag-to-connect, context menus)
 - [x] Auto-generate class URIs from labels
@@ -264,13 +279,7 @@ The graph tests need Apache AGE and are skipped without it. To run them, start `
 
 ## Contributing
 
-Contributions are welcome. Please:
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/my-feature`
-3. Make your changes and add tests
-4. Ensure tests pass: `cd backend && pytest -v`
-5. Open a Pull Request against `main`
+Bug reports, ideas and pull requests are welcome: [open an issue](https://github.com/SemanticDataCharter/OntoDraft/issues/new/choose) or see [CONTRIBUTING](CONTRIBUTING.md). Report a security problem [privately](SECURITY.md).
 
 ## License
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from app.services.document_service import chunk_text, parse_document
+from app.services.document_service import _parse_pdf, chunk_text, parse_document
 
 
 # ---------------------------------------------------------------------------
@@ -105,3 +105,26 @@ def test_chunk_text_empty():
     """An empty string yields an empty list of chunks."""
     chunks = chunk_text("", chunk_size=100, overlap=10)
     assert chunks == []
+
+
+def test_a_pdf_gives_its_text(tmp_path):
+    """The smallest PDF with one line of text."""
+    text = b"BT /F1 12 Tf 20 100 Td (Pumps move water) Tj ET"
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R"
+        b" /Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(text), text),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    pdf, offsets = b"%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf += b"%d 0 obj\n%s\nendobj\n" % (number, body)
+    start = len(pdf)
+    pdf += b"xref\n0 6\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    pdf += b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" % start
+    path = tmp_path / "pumps.pdf"
+    path.write_bytes(pdf)
+    assert "Pumps move water" in _parse_pdf(path)

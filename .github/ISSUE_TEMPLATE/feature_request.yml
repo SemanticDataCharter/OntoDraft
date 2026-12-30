@@ -1,0 +1,37 @@
+name: Feature request
+description: Suggest something OntoDraft should do
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem, more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part is it about?
+      options:
+        - Drafting from documents
+        - Graph editor
+        - Import and export
+        - Versions and comparison
+        - Validation
+        - Installing and running
+        - API or MCP
+        - Documentation
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?

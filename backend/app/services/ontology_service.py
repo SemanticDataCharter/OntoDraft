@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import select
@@ -16,6 +17,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.export_service import export_ontology
 from app.services.graph_service import GraphEdge, GraphNode, GraphService
+
+if TYPE_CHECKING:
+    from app.models.ontology import Ontology, OntologyVersion
+    from app.schemas.ontology import OntologyCreate, OntologyUpdate
 
 logger = logging.getLogger(__name__)
 
@@ -179,7 +184,7 @@ async def create_version(
     Returns:
         The created OntologyVersion ORM instance.
     """
-    from app.models.ontology import Ontology, OntologyVersion
+    from app.models.ontology import OntologyVersion
 
     ontology = await get_ontology(session, ontology_id)
 

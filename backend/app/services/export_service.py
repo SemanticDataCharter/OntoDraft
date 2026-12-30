@@ -8,11 +8,15 @@ from __future__ import annotations
 
 import json
 import logging
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.graph_service import GraphData, GraphService, resolve_address
+
+if TYPE_CHECKING:
+    from rdflib import Namespace, URIRef
 
 logger = logging.getLogger(__name__)
 

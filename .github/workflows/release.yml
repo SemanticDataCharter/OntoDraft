@@ -1,0 +1,138 @@
+# A signed tag publishes the container image, then the package on PyPI, then the GitHub release.
+# The image goes first: the package is a command that downloads the image of its own version.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/semanticdatacharter/ontodraft
+
+jobs:
+  # A release starts only from a tag signed by the release key. Signing stays local; CI holds only the
+  # public key (.github/signing/) and checks the signature against the fingerprint pinned here.
+  verify-tag:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_KEY_FINGERPRINT: CE4B0D05B3609F85DFAE0EB1F1CB92D8CFA30F3B
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag is signed by the release key
+        run: |
+          # checkout may leave a lightweight copy of the ref; fetch the tag object itself.
+          git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          test "$(git cat-file -t "${GITHUB_REF_NAME}")" = tag || { echo "::error::${GITHUB_REF_NAME} is not an annotated, signed tag"; exit 1; }
+          gpg --batch --import .github/signing/release-signing-key.asc
+          status=$(git verify-tag --raw "${GITHUB_REF_NAME}" 2>&1) || { echo "$status"; echo "::error::${GITHUB_REF_NAME} has no valid signature"; exit 1; }
+          # VALIDSIG's last field is the primary key's fingerprint, whichever of its keys signed.
+          primary=$(echo "$status" | awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" {print $NF}')
+          test "$primary" = "${RELEASE_KEY_FINGERPRINT}" \
+            || { echo "$status"; echo "::error::${GITHUB_REF_NAME} is not signed by the release key"; exit 1; }
+          echo "${GITHUB_REF_NAME} is signed by ${RELEASE_KEY_FINGERPRINT}."
+      - name: The tag is the version in the code, and the changelog has it
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          grep -qxF "__version__ = \"$version\"" src/ontodraft/__init__.py || { echo "::error::src/ontodraft/__init__.py is not at $version"; exit 1; }
+          grep -qF "## [$version] - " CHANGELOG.md || { echo "::error::CHANGELOG.md has no dated entry for $version"; exit 1; }
+
+  build:
+    needs: verify-tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Upgrade pip by hash
+        # Older pip trusts a certificate authority compromised in October 2026.
+        run: python -m pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
+      - name: Build package
+        # The build tools come from a hash-pinned file; --no-isolation keeps the build from fetching its own.
+        run: |
+          pip install --no-cache-dir --require-hashes -r .github/requirements/build.txt
+          python -m build --no-isolation
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+
+  image:
+    needs: verify-tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  # The built package with the published image, without signing in, as a user gets them. A new image
+  # on GitHub starts private: make it public in the package's settings, then run this job again.
+  try-it:
+    needs: [build, image]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - run: docker pull -q "$IMAGE:${GITHUB_REF_NAME#v}" || { echo "::error::The image cannot be downloaded without signing in. Make the package public, then run this job again."; exit 1; }
+      - run: pip install dist/*.whl
+      - run: tests/smoke.sh
+
+  publish:
+    needs: try-it
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Create the GitHub release, with this version's part of the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          awk -v start="## [$version] - " 'index($0, start) == 1 {on = 1; next} /^## \[/ {on = 0} on' CHANGELOG.md > notes.md
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "OntoDraft $version" --notes-file notes.md

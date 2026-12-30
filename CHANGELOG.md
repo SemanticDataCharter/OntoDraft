@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0] - 2026-12-30
+
+### Added
+
+- `pip install ontodraft` and `ontodraft up` start OntoDraft with Docker, without a clone or a build. The command downloads a container image of the same version, keeps your settings in one file, and is reachable from your machine only.
+- A container image for Intel, AMD and Arm: `ghcr.io/semanticdatacharter/ontodraft`. It serves the web page and the API at one address.
+- A security policy, a contribution guide, a code of conduct, and forms for issues and pull requests.
+- A release workflow: a signed tag publishes the image, the PyPI package and the GitHub release.
+- CI also tests Python 3.12 and 3.13, checks the backend with ruff, and tries the `ontodraft` command.
+
+### Changed
+
+- PDF text is read with `pypdf`. Its predecessor, PyPDF2, is no longer maintained and has a known vulnerability (PYSEC-2026-1835).
+
+### Removed
+
+- The backend no longer installs `python-magic` and `apache-age-python`, which it did not use, or the system libraries they need.
+
 ## [4.0.0] - 2026-12-29
 
 The first version of OntoDraft, a fork of [OntoSphere](https://github.com/boricles/ontosphere) 0.4.0 by Boris Villazón-Terrazas. Entries for 0.4.0 and earlier are OntoSphere's. The version starts at 4.0.0 because every tool in the Semantic Data Charter family carries the number of the reference model it belongs to, now SDC4.

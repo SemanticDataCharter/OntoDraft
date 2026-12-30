@@ -104,9 +104,6 @@ async def get_processing_status(
 
     # If the ontology is processing, try to get Celery task info
     if ontology.status == OntologyStatus.PROCESSING:
-        from celery.result import AsyncResult
-        from app.tasks.processing import process_ontology_task
-
         # Inspect active tasks for this ontology (convention: task_id stored
         # or we look it up).  For simplicity, return the DB status with a
         # placeholder task_id.  A production implementation would persist the

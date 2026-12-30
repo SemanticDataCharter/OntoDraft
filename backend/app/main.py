@@ -13,7 +13,7 @@ from typing import AsyncGenerator
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import select, text
 
 from app.api import api_router
@@ -148,7 +148,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 
 app = FastAPI(
     title="OntoDraft API",
-    version="4.0.0",
+    version="4.1.0",
     description="Generate ontologies from documents using LLMs.",
     lifespan=lifespan,
     redirect_slashes=False,
@@ -215,3 +215,27 @@ app.include_router(api_router, prefix="/api")
 async def health_check() -> StatusResponse:
     """Basic liveness probe."""
     return StatusResponse(status="ok", message="OntoDraft API is running.")
+
+
+# ---------------------------------------------------------------------------
+# Web page (the container image)
+# ---------------------------------------------------------------------------
+
+
+def serve_ui(application: FastAPI, ui_dir: Path) -> None:
+    """Serve the built frontend. Unknown paths get the page, which has its own routes."""
+    root = ui_dir.resolve()
+
+    @application.get("/{path:path}", include_in_schema=False)
+    async def ui(path: str) -> FileResponse:
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        file = (root / path).resolve()
+        if file.is_relative_to(root) and file.is_file():
+            return FileResponse(file)
+        # Always asked for again, so an upgrade shows at once.
+        return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+if settings.UI_DIR:
+    serve_ui(app, Path(settings.UI_DIR))
