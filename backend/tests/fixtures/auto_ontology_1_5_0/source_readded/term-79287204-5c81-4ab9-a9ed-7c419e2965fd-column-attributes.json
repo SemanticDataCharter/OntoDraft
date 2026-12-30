@@ -1,0 +1,158 @@
+{
+ "data": [
+  {
+   "id": "98f09721-a7b4-4d73-b353-b87ba6cca2bf",
+   "name": "Currency",
+   "description": "Currency in which the invoice amount is denominated.",
+   "term_name": "Invoice",
+   "source_column": "currency",
+   "datatype": "character",
+   "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "cdf9ca5f-855f-4ceb-80af-69cc6c92d258",
+    "column_name": "currency",
+    "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+    "table_name": "invoice",
+    "schema_id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+    "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:02:46.725070Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "b5f0a491-c529-45c0-8db8-41155e91b738",
+   "name": "Due Date",
+   "description": "Date when the invoice is due.",
+   "term_name": "Invoice",
+   "source_column": "due_on",
+   "datatype": "date",
+   "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "24376f89-3edc-4170-893e-248f94891e96",
+    "column_name": "due_on",
+    "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+    "table_name": "invoice",
+    "schema_id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+    "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:02:46.725070Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "4188e060-5d4e-4af0-9f84-00a2d4c77ecc",
+   "name": "Invoice Number",
+   "description": "Identifier for each invoice issued.",
+   "term_name": "Invoice",
+   "source_column": "invoice_no",
+   "datatype": "text",
+   "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+   "sample_values": [
+    "ZQI-1",
+    "ZQI-2",
+    "ZQI-3",
+    "ZQI-4",
+    "ZQI-5"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "aae629a4-f85e-4a4a-9307-1975e61a21d8",
+    "column_name": "invoice_no",
+    "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+    "table_name": "invoice",
+    "schema_id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+    "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:02:46.725070Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "e6ec179c-520f-49ef-91b7-102f88b7a0a3",
+   "name": "Issued Date",
+   "description": "Date when the invoice was issued.",
+   "term_name": "Invoice",
+   "source_column": "issued_on",
+   "datatype": "date",
+   "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "5179703a-b506-44c4-877d-f09ae86fe35a",
+    "column_name": "issued_on",
+    "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+    "table_name": "invoice",
+    "schema_id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+    "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:02:46.725070Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "b8b34bf4-6783-4c91-8410-97c2232ddda0",
+   "name": "Total Amount",
+   "description": "Total amount due on the invoice.",
+   "term_name": "Invoice",
+   "source_column": "total_amount",
+   "datatype": "numeric",
+   "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+   "sample_values": [
+    "10.5",
+    "21",
+    "31.5",
+    "42",
+    "52.5"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "13eecffd-6e17-4533-a6e3-212e5ffe9ce2",
+    "column_name": "total_amount",
+    "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+    "table_name": "invoice",
+    "schema_id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+    "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:02:46.725070Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  }
+ ],
+ "count": 5,
+ "total": 5
+}

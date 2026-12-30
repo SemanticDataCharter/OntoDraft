@@ -17,8 +17,11 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import create_age_graph, execute_age_query
+from app.models.auto_ontology import AutoOntologyItem
 from app.models.ontology import ExportedTerm
 from app.services.exported_terms import is_same_term, keep_text, load_exported
+from app.services.auto_ontology import text_hash
+from app.services.source_terms import load_bound, refuse_change
 from app.utils.addresses import (
     address_from_label,
     alternatives,
@@ -166,10 +169,12 @@ class TermIndex:
     nodes: dict[str, GraphNode] = field(default_factory=dict)
     edges: set[tuple[str, str, str]] = field(default_factory=set)
     exported: dict[str, ExportedTerm] = field(default_factory=dict)
+    bound: dict[str, AutoOntologyItem] = field(default_factory=dict)  # from Auto Ontology
 
     def __post_init__(self) -> None:
         self._at: dict[str, list[GraphNode]] = {}
         self._gone: dict[str, list[ExportedTerm]] = {}
+        self._bound = {same_address(uri): item for uri, item in self.bound.items()}
         for node in self.nodes.values():
             self._at.setdefault(same_address(node.uri), []).append(node)
         for uri, term in self.exported.items():
@@ -189,6 +194,21 @@ class TermIndex:
         terms = self._gone.get(same_address(uri), [])
         return sorted((t for t in terms if t.uri not in self.nodes), key=lambda t: t.uri != uri)
 
+    def bind(self, item: AutoOntologyItem) -> None:
+        self.bound[item.uri] = item
+        self._bound[same_address(item.uri)] = item
+
+    def bound_at(self, uri: str) -> AutoOntologyItem | None:
+        """The Auto Ontology term that has this address, in the graph or not."""
+        return self._bound.get(same_address(uri))
+
+    def free_address(self, uri: str, node_type: str) -> str:
+        """The first address that no term has or had. It never joins one that is there."""
+        for candidate in alternatives(uri, node_type):
+            if not self.at(candidate) and not self.gone_from(candidate) and not self.bound_at(candidate):
+                return candidate
+        raise AssertionError("unreachable")
+
     def address_for(self, uri: str, node_type: str, label: str) -> str:
         """Give a term its address. Every new term gets it here.
 
@@ -202,6 +222,8 @@ class TermIndex:
             for node in present:
                 if node.node_type == node_type:
                     return node.uri
+            if not present and self.bound_at(candidate):
+                continue
             gone = self.gone_from(candidate)
             for term in gone:
                 if not present and is_same_term(term, node_type, label):
@@ -254,6 +276,7 @@ class GraphService:
             nodes={n.uri: n for n in graph.nodes},
             edges={(e.source_uri, e.edge_type, e.target_uri) for e in graph.edges},
             exported=await load_exported(session, ontology_id),
+            bound=await load_bound(session, ontology_id),
         )
 
     # ------------------------------------------------------------------
@@ -393,7 +416,14 @@ class GraphService:
             raise DuplicateTermError(
                 f"The term '{present[0].label}' already has the address {present[0].uri}"
             )
-        if gone := index.gone_from(node.uri):
+        if item := index.bound_at(node.uri):
+            # Only the term itself may come back, with the text it had: after an undo.
+            if node.node_type != "concept" or item.accepted_hash != text_hash(node.label, node.definition):
+                raise ReservedAddressError(
+                    f"{item.uri} belongs to a term from Auto Ontology. Choose another address"
+                )
+            node.uri = item.uri
+        elif gone := index.gone_from(node.uri):
             same = next((t for t in gone if is_same_term(t, node.node_type, node.label)), None)
             if same is None:
                 raise ReservedAddressError(
@@ -579,11 +609,20 @@ class GraphService:
 
         Raises:
             KeyError: If no term has this address.
+            CertifiedTextError: If the name and definition come from Auto Ontology.
         """
         await cls.lock(session, ontology_id)
         present = await cls.find_node(session, ontology_id, uri)
         if present is None:
             raise KeyError(uri)
+        refuse_change(
+            (await load_bound(session, ontology_id)).get(uri),
+            (present.label, present.definition),
+            (
+                present.label if label is None else label,
+                present.definition if definition is None else definition,
+            ),
+        )
         values: dict[str, Any] = {
             name: value
             for name, value in (
@@ -608,6 +647,36 @@ class GraphService:
         return present
 
     @classmethod
+    async def set_certified_text(
+        cls,
+        session: AsyncSession,
+        ontology_id: UUID,
+        index: TermIndex,
+        uri: str,
+        label: str,
+        definition: str,
+        synonyms: list[str],
+    ) -> None:
+        """Take over a text from Auto Ontology that a person accepted.
+
+        The former name does not become a synonym, and synonyms that are there stay.
+        """
+        present = index.nodes[uri]
+        values = {
+            "label": label,
+            "definition": definition,
+            "synonyms": clean_synonyms([*present.synonyms, *synonyms], label),
+        }
+        await execute_age_query(
+            session,
+            cls.graph_name(ontology_id),
+            "MATCH (n {uri: $uri}) SET " + ", ".join(f"n.{name} = ${name}" for name in values),
+            params={"uri": uri, **values},
+        )
+        present.label = values.pop("label")
+        present.properties.update(values)
+
+    @classmethod
     async def delete_term(cls, session: AsyncSession, ontology_id: UUID, uri: str) -> None:
         """Delete a term of any kind and its relationships.
 
@@ -623,7 +692,9 @@ class GraphService:
         exported = await load_exported(session, ontology_id)
         if uri in exported:
             keep_text(exported[uri], present)
-            await session.flush()
+        if item := (await load_bound(session, ontology_id)).get(uri):
+            item.accepted_hash = text_hash(present.label, present.definition)
+        await session.flush()
         await execute_age_query(
             session,
             cls.graph_name(ontology_id),

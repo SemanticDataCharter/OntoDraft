@@ -32,6 +32,8 @@ services:
     image: &image ${ONTODRAFT_IMAGE}
     ports:
       - "127.0.0.1:${ONTODRAFT_PORT}:8000"
+    extra_hosts: &hosts
+      - "host.docker.internal:host-gateway"  # an Auto Ontology on this computer
     env_file: &settings
       - ${ONTODRAFT_SETTINGS}
     environment: &environment
@@ -56,6 +58,7 @@ services:
   worker:
     image: *image
     command: celery -A app.tasks worker --loglevel=info -Q ontodraft --concurrency=2
+    extra_hosts: *hosts
     env_file: *settings
     environment: *environment
     depends_on: *needs

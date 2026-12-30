@@ -1,0 +1,102 @@
+{
+ "terms": [
+  {
+   "id": "c7bd42e7-c2ea-4ebd-a117-05551394100d",
+   "name": "Customer",
+   "description": "Details and history of a customer's registration and loyalty status.",
+   "synonyms": [],
+   "name_certified": false,
+   "description_certified": false,
+   "certification": "pending",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "crm"
+   ],
+   "tags": []
+  },
+  {
+   "id": "f0117cf0-e839-4bd1-ba4d-4e77a7a69e60",
+   "name": "Customer Account Information",
+   "description": "Details related to each customer's account.",
+   "synonyms": [],
+   "name_certified": false,
+   "description_certified": false,
+   "certification": "pending",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "billing"
+   ],
+   "tags": []
+  },
+  {
+   "id": "79287204-5c81-4ab9-a9ed-7c419e2965fd",
+   "name": "Invoice",
+   "description": "Tracks the details of an invoice issued by a company to a customer.",
+   "synonyms": [],
+   "name_certified": false,
+   "description_certified": false,
+   "certification": "pending",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "billing"
+   ],
+   "tags": []
+  },
+  {
+   "id": "05b84913-c1a0-4af9-b69c-b1dbb6c4c5ad",
+   "name": "Support Ticket",
+   "description": "A record of a support request or issue.",
+   "synonyms": [],
+   "name_certified": false,
+   "description_certified": false,
+   "certification": "pending",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "crm"
+   ],
+   "tags": []
+  }
+ ],
+ "total": 4,
+ "column_attribute_counts": [
+  {
+   "term_id": "05b84913-c1a0-4af9-b69c-b1dbb6c4c5ad",
+   "count": 4
+  },
+  {
+   "term_id": "79287204-5c81-4ab9-a9ed-7c419e2965fd",
+   "count": 5
+  },
+  {
+   "term_id": "c7bd42e7-c2ea-4ebd-a117-05551394100d",
+   "count": 5
+  },
+  {
+   "term_id": "f0117cf0-e839-4bd1-ba4d-4e77a7a69e60",
+   "count": 3
+  }
+ ],
+ "sql_attribute_counts": [],
+ "related_counts": [
+  {
+   "term_id": "c7bd42e7-c2ea-4ebd-a117-05551394100d",
+   "count": 2
+  },
+  {
+   "term_id": "f0117cf0-e839-4bd1-ba4d-4e77a7a69e60",
+   "count": 2
+  },
+  {
+   "term_id": "79287204-5c81-4ab9-a9ed-7c419e2965fd",
+   "count": 1
+  },
+  {
+   "term_id": "05b84913-c1a0-4af9-b69c-b1dbb6c4c5ad",
+   "count": 1
+  }
+ ]
+}

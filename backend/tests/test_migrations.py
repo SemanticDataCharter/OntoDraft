@@ -86,3 +86,26 @@ async def test_a_database_from_a_newer_version_is_left_alone(empty):
         await conn.execute(text("UPDATE alembic_version SET version_num = '9999'"))
     with pytest.raises(RuntimeError, match="newer version of OntoDraft"):
         await upgrade_database(url)
+
+
+async def test_ontologies_from_4_2_0_are_kept(empty):
+    url, engine = empty
+    config = alembic_config()
+
+    def to(revision, connection):
+        config.attributes["connection"] = connection
+        command.upgrade(config, revision)
+
+    async with engine.begin() as conn:
+        await conn.run_sync(lambda c: to("0002", c))
+        await conn.execute(text("INSERT INTO users (email, display_name) VALUES ('a@b.test', 'A')"))
+        await conn.execute(text(
+            "INSERT INTO ontologies (user_id, name, namespace_uri) SELECT id, 'Old', 'https://o.test/#' FROM users"
+        ))
+        await conn.execute(text(
+            "INSERT INTO exported_terms (ontology_id, uri, rdf_type) SELECT id, 'https://o.test/#A', 'owl:Class' FROM ontologies"
+        ))
+    await upgrade_database(url)
+    async with engine.begin() as conn:
+        assert (await conn.scalar(text("SELECT count(*) FROM exported_terms"))) == 1
+        assert (await conn.scalar(text("SELECT count(*) FROM auto_ontology_items"))) == 0

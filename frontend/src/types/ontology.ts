@@ -42,6 +42,12 @@ export interface GraphNode {
   description: string;
   definition: string;
   synonyms: string[];
+  /** Set for a term from Auto Ontology, with the columns or tables it stands for. */
+  from_auto_ontology?: {
+    kind: "term" | "column";
+    read_only: boolean;
+    columns: string[];
+  } | null;
 }
 
 export interface GraphEdge {

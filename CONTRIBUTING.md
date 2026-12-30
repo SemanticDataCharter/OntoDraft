@@ -62,6 +62,6 @@ Your contribution is licensed under the [Apache License 2.0](LICENSE).
 
 1. On `dev`, set the version. `tests/test_cli.py` checks that every file has the same one. Date the entry in `CHANGELOG.md`.
 2. Merge `dev` into `main` with a merge commit.
-3. Tag that commit with the release key and push the tag: `git tag -s v4.2.0 -m "OntoDraft 4.2.0"`.
+3. Tag that commit with the release key and push the tag: `git tag -s v4.3.0 -m "OntoDraft 4.3.0"`.
 
 The [release workflow](.github/workflows/release.yml) then checks the signature, publishes the image, tries the package with it, and publishes to PyPI and GitHub. Versions start with 4, the generation of the Semantic Data Charter reference model.

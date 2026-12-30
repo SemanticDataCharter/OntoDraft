@@ -1,0 +1,39 @@
+{
+ "data": {
+  "id": "f0117cf0-e839-4bd1-ba4d-4e77a7a69e60",
+  "name": "Customer Account Information",
+  "description": "Details related to each customer's account.",
+  "synonyms": [],
+  "name_certified": false,
+  "description_certified": false,
+  "certification": "pending",
+  "owner_id": null,
+  "zones": [],
+  "table_count": 1,
+  "tables": [
+   {
+    "id": "4d4e9eff-95aa-470f-8177-f309cb870e22",
+    "name": "customer",
+    "schema_id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+    "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+   }
+  ],
+  "related_terms": [
+   {
+    "id": "c7bd42e7-c2ea-4ebd-a117-05551394100d",
+    "name": "Customer",
+    "description": "Details and history of a customer's registration and loyalty status."
+   },
+   {
+    "id": "79287204-5c81-4ab9-a9ed-7c419e2965fd",
+    "name": "Invoice",
+    "description": "Tracks the details of an invoice issued by a company to a customer."
+   }
+  ],
+  "tags": [],
+  "created": "2026-12-30T19:02:46.619174Z",
+  "modified": null,
+  "created_by": null,
+  "modified_by": null
+ }
+}

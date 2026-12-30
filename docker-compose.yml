@@ -29,6 +29,8 @@ services:
     build: ./backend
     ports:
       - "127.0.0.1:8000:8000"
+    extra_hosts: &hosts
+      - "host.docker.internal:host-gateway"  # an Auto Ontology on this computer
     env_file:
       - .env
     environment:
@@ -46,6 +48,7 @@ services:
 
   celery-worker:
     build: ./backend
+    extra_hosts: *hosts
     env_file:
       - .env
     environment:

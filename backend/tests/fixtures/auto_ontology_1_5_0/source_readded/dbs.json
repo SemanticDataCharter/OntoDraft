@@ -1,0 +1,16 @@
+{
+ "data": [
+  {
+   "id": "7868a10f-e798-489f-8cad-a0a09e1867b1",
+   "name": "shop",
+   "description": null,
+   "num_of_schemas": 2,
+   "owner_id": null,
+   "dialect": null,
+   "created": "2026-12-30T19:02:23.899996Z",
+   "pulled": "2026-12-30T19:02:23Z",
+   "schemas": []
+  }
+ ],
+ "count": 1
+}

@@ -1,0 +1,23 @@
+{
+ "schemas_count": 2,
+ "schemas": [
+  {
+   "id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+   "schema_name": "billing",
+   "description": null,
+   "tables_count": 2,
+   "owner_id": null,
+   "created": "2026-12-30T19:02:23.899996Z",
+   "tags": []
+  },
+  {
+   "id": "5fa8cad5-4d37-49e9-af73-aa2a253f3c2e",
+   "schema_name": "crm",
+   "description": null,
+   "tables_count": 2,
+   "owner_id": null,
+   "created": "2026-12-30T19:02:23.937957Z",
+   "tags": []
+  }
+ ]
+}

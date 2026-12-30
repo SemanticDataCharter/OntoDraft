@@ -1,0 +1,46 @@
+{
+ "data": {
+  "id": "1fc5ceec-8032-4a7b-a877-24726ee2b7d4",
+  "name": "Customer Account Details",
+  "description": "",
+  "synonyms": [],
+  "name_certified": true,
+  "description_certified": true,
+  "certification": "partial",
+  "owner_id": null,
+  "zones": [],
+  "table_count": 1,
+  "tables": [
+   {
+    "id": "d499de6b-1e44-41f0-b33b-fef3e207c3ae",
+    "name": "customer",
+    "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   }
+  ],
+  "related_terms": [
+   {
+    "id": "c37b9f5d-85d2-485d-929f-18316c1063f9",
+    "name": "Customer Information",
+    "description": "Details about the registered customers."
+   },
+   {
+    "id": "346ded39-8a1b-4146-9ba1-7ca6114cb078",
+    "name": "Invoice",
+    "description": "Information about the invoices issued and due for payment."
+   }
+  ],
+  "tags": [],
+  "created": "2026-12-30T17:25:00.541818Z",
+  "modified": "2026-12-30T19:01:29.496428Z",
+  "created_by": null,
+  "modified_by": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+  "created_by_user": null,
+  "modified_by_user": {
+   "id": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+   "name": "admin@example.com",
+   "email": "admin@example.com",
+   "image": null
+  }
+ }
+}

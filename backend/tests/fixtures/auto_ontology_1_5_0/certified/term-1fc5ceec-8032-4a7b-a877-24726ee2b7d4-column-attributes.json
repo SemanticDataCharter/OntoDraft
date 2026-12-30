@@ -1,0 +1,127 @@
+{
+ "data": [
+  {
+   "id": "404883fa-3237-406c-b153-474f2555f185",
+   "name": "Account Number",
+   "description": "A unique identifier for each customer account.",
+   "term_name": "Customer Account Details",
+   "source_column": "account_no",
+   "datatype": "text",
+   "table_id": "d499de6b-1e44-41f0-b33b-fef3e207c3ae",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "0aff1574-e5cf-4b77-a215-f0f3952a713d",
+    "column_name": "account_no",
+    "table_id": "d499de6b-1e44-41f0-b33b-fef3e207c3ae",
+    "table_name": "customer",
+    "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [
+    {
+     "id": "47b3af34-3bc6-4d50-9df9-9072547a77c3",
+     "column_name": "account_no",
+     "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+     "table_name": "invoice",
+     "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+     "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+    }
+   ],
+   "created": "2026-12-30T17:25:00.541818Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null,
+   "created_by_user": null,
+   "modified_by_user": null
+  },
+  {
+   "id": "d9e9a452-b676-49d8-bd0a-cf6af572be03",
+   "name": "Credit Limit",
+   "description": "The maximum amount of credit allowed to be used by the customer.",
+   "term_name": "Customer Account Details",
+   "source_column": "credit_limit",
+   "datatype": "numeric",
+   "table_id": "d499de6b-1e44-41f0-b33b-fef3e207c3ae",
+   "sample_values": [
+    "1000",
+    "2000",
+    "3000",
+    "4000",
+    "5000"
+   ],
+   "certified": true,
+   "review_status": "current",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "5c56098e-dbf2-4b0d-909e-cea7e3158106",
+    "column_name": "credit_limit",
+    "table_id": "d499de6b-1e44-41f0-b33b-fef3e207c3ae",
+    "table_name": "customer",
+    "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T17:25:00.541818Z",
+   "modified": "2026-12-30T19:01:29.550276Z",
+   "created_by": null,
+   "modified_by": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+   "created_by_user": null,
+   "modified_by_user": {
+    "id": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+    "name": "admin@example.com",
+    "email": "admin@example.com",
+    "image": null
+   }
+  },
+  {
+   "id": "3b6a7440-e87e-4fd4-9efc-6ee092703e71",
+   "name": "paymentTermsDays",
+   "description": "The number of days provided as credit terms for payment by the customer.",
+   "term_name": "Customer Account Details",
+   "source_column": "payment_terms_days",
+   "datatype": "integer",
+   "table_id": "d499de6b-1e44-41f0-b33b-fef3e207c3ae",
+   "sample_values": [
+    "30",
+    "60",
+    "14"
+   ],
+   "certified": true,
+   "review_status": "current",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "8b2ab961-5b50-4294-902a-eede8ef8012d",
+    "column_name": "payment_terms_days",
+    "table_id": "d499de6b-1e44-41f0-b33b-fef3e207c3ae",
+    "table_name": "customer",
+    "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T17:25:00.541818Z",
+   "modified": "2026-12-30T19:01:29.581341Z",
+   "created_by": null,
+   "modified_by": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+   "created_by_user": null,
+   "modified_by_user": {
+    "id": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+    "name": "admin@example.com",
+    "email": "admin@example.com",
+    "image": null
+   }
+  }
+ ],
+ "count": 3,
+ "total": 3
+}

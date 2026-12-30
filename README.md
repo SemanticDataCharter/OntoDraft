@@ -47,6 +47,10 @@ Toggle edit mode to modify your ontology directly on the graph canvas. Right-cli
 
 Already have an ontology? Import it directly. The Create Ontology wizard offers an "Import existing ontology" mode that accepts Turtle (.ttl), OWL/RDF-XML (.owl, .rdf), and JSON-LD (.jsonld) files. OntoDraft reads the classes, the properties, the concepts of a SKOS vocabulary and the relationships between them, with no LLM processing. A SKOS concept becomes an **untyped term**, because a vocabulary does not say whether a concept is a class or a property. It then lists what it left out, such as restrictions, individuals or labels in other languages, so you know what will not be in your exports. A file with no classes, properties or concepts is refused with the reason.
 
+### Bring In Terms from Auto Ontology
+
+[Auto Ontology](https://github.com/NVIDIA/auto-ontology) from NVIDIA proposes terms for the tables and columns of your databases, and your people certify them there. OntoDraft reads the certified ones, shows you what is new or changed, and adds what you choose. Texts that quote a value from your database, and terms tagged as personal data, wait until a person has looked at them. Each term keeps its address when it is renamed, and after a source is reset once you confirm the matches. A private file says which term each column means. See [Bring in terms from Auto Ontology](docs/auto-ontology.md).
+
 ### One Term, One Address
 
 Adding documents or importing a file completes the terms you already have. It never adds a second term at the same address, and it never replaces text that is there. Two addresses that differ only in capitals count as the same one, so a property "owner" beside a class "Owner" gets the address `ownerProperty`.
@@ -201,6 +205,7 @@ All configuration is via environment variables. With the `ontodraft` command the
 | `ONTODRAFT_LLM_API_BASE`     | --            | Base URL for the LLM API. For Google: `https://generativelanguage.googleapis.com/v1beta/openai`. For Anthropic: `https://api.anthropic.com/v1` |
 | `ONTODRAFT_LLM_API_KEY`      | --            | API key for the LLM provider           |
 | `ONTODRAFT_LLM_MODEL`        | `gpt-4o`      | Model / deployment name                |
+| `ONTODRAFT_AUTO_ONTOLOGY_URL`, `ONTODRAFT_AUTO_ONTOLOGY_TOKEN` | -- | Address and API token of [Auto Ontology](docs/auto-ontology.md), if you use it |
 | `ONTODRAFT_CHUNK_SIZE`       | `12000`       | Characters of a document sent in one request |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `ontodraft` | Database that Docker Compose creates and uses |
 | `DATABASE_URL`                 | local database | Async SQLAlchemy connection string, only without Docker |
@@ -273,6 +278,8 @@ The graph tests need Apache AGE and are skipped without it. To run them, start `
 - [x] Compatibility checks for breaking changes (schema-registry style)
 - [x] Permanent addresses for exported terms
 - [x] SKOS vocabularies and definitions
+- [x] Certified terms from Auto Ontology, with a column map
+- [ ] Merge terms from documents and databases
 - [ ] SHACL violation visualization in graph editor
 - [ ] Dry-run replay of agent tasks against ontology changes
 - [ ] MCP server

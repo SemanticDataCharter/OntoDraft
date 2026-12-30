@@ -66,7 +66,7 @@ export default function Layout() {
           <ThemeSwitch />
           <div className="flex items-center gap-2 px-3 text-xs text-muted-foreground">
             <Settings className="h-3.5 w-3.5" />
-            <span>OntoDraft v4.2.0</span>
+            <span>OntoDraft v4.3.0</span>
           </div>
         </div>
       </aside>

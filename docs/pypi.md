@@ -37,6 +37,7 @@ To upgrade, run `pip install --upgrade ontodraft` and `ontodraft up`. Your ontol
 
 - [Features, screenshots and development setup](https://github.com/SemanticDataCharter/OntoDraft#readme)
 - [Upload your ontology to SDCStudio](https://github.com/SemanticDataCharter/OntoDraft/blob/main/docs/upload-to-sdcstudio.md), to link data models to your terms
+- [Bring in terms from Auto Ontology](https://github.com/SemanticDataCharter/OntoDraft/blob/main/docs/auto-ontology.md), certified by your people from your databases
 - [Changelog](https://github.com/SemanticDataCharter/OntoDraft/blob/main/CHANGELOG.md)
 
 OntoDraft is a fork of [OntoSphere](https://github.com/boricles/ontosphere), created by Boris Villazón-Terrazas, with Boris's agreement. Apache License 2.0.

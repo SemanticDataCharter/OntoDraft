@@ -1,0 +1,396 @@
+data_layer:
+  databases:
+  - id: 909be91a-0c14-4415-9284-40270a9d24d1
+    dialect: postgres
+    schemas:
+    - id: 13df7b02-f4ee-4118-b5b4-4fd83e13c442
+      name: billing
+      database_name: shop
+      tables:
+      - id: d499de6b-1e44-41f0-b33b-fef3e207c3ae
+        name: customer
+        description: ''
+        pk:
+        - account_no
+        type: base table
+        columns:
+        - id: 0aff1574-e5cf-4b77-a215-f0f3952a713d
+          name: account_no
+          description: A unique identifier for each customer account.
+          type: text
+          sample_values: []
+          is_nullable: false
+          is_unique: false
+        - id: 3e160699-4211-4f95-a48b-17a4606e341d
+          name: crm_customer_id
+          description: ''
+          type: integer
+          sample_values:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          is_nullable: false
+          is_unique: true
+        - id: 8b2ab961-5b50-4294-902a-eede8ef8012d
+          name: payment_terms_days
+          description: The number of days provided as credit terms for payment by
+            the customer.
+          type: integer
+          sample_values:
+          - 30
+          - 60
+          - 14
+          is_nullable: false
+          is_unique: false
+        - id: 5c56098e-dbf2-4b0d-909e-cea7e3158106
+          name: credit_limit
+          description: The maximum amount of credit allowed to be used by the customer.
+          type: numeric
+          sample_values:
+          - 1000
+          - 2000
+          - 3000
+          - 4000
+          - 5000
+          is_nullable: false
+          is_unique: true
+      - id: 3be76e3a-cbd5-44e8-b44f-842bcbe100cf
+        name: invoice
+        description: ''
+        pk:
+        - invoice_no
+        type: base table
+        columns:
+        - id: ea9d84c4-5300-48a4-9e64-7d3ba78701db
+          name: invoice_no
+          description: A unique identifier for each invoice, formatted as a text string
+            with a prefix 'ZQI' and a sequential number.
+          type: text
+          sample_values:
+          - ZQI-1
+          - ZQI-2
+          - ZQI-3
+          - ZQI-4
+          - ZQI-5
+          is_nullable: false
+          is_unique: true
+        - id: 47b3af34-3bc6-4d50-9df9-9072547a77c3
+          name: account_no
+          description: ''
+          type: text
+          sample_values:
+          - ZQA-2
+          - ZQA-3
+          - ZQA-4
+          - ZQA-5
+          - ZQA-6
+          is_nullable: false
+          is_unique: false
+        - id: e787a4d7-3ca6-40ae-915b-2a678a3ef346
+          name: issued_on
+          description: The date when the invoice or loan was issued.
+          type: date
+          sample_values: []
+          is_nullable: false
+          is_unique: false
+        - id: ad3e2ee0-6bc7-47cc-9aa7-3c4ee4daa82e
+          name: due_on
+          description: The date by which the invoice or loan payment is due.
+          type: date
+          sample_values: []
+          is_nullable: false
+          is_unique: false
+        - id: c8ba18b7-4163-414b-9269-1a97a2d4628b
+          name: total_amount
+          description: The total monetary value of the invoice or loan, with samples
+            showing values in dollars.
+          type: numeric
+          sample_values:
+          - 10.5
+          - 21
+          - 31.5
+          - 42
+          - 52.5
+          is_nullable: false
+          is_unique: true
+        - id: 3f9c331b-ee17-46a5-bde2-284691bb9fa3
+          name: currency
+          description: The monetary unit in which the total_amount is expressed, with
+            samples showing 'USD'.
+          type: character
+          sample_values:
+          - USD
+          is_nullable: false
+          is_unique: false
+    - id: 238c1321-4ddc-442c-9174-740d8a160a52
+      name: crm
+      database_name: shop
+      tables:
+      - id: d2a76ce9-2db9-44e6-af76-f72460ca8d74
+        name: customer
+        description: ''
+        pk:
+        - customer_id
+        type: base table
+        columns:
+        - id: 396ba469-8c6f-482a-9d26-3d3e96b403dc
+          name: customer_id
+          description: A unique integer identifier for each customer.
+          type: integer
+          sample_values: []
+          is_nullable: false
+          is_unique: false
+        - id: fa56d4ca-9ecd-448b-8faf-d1425a060480
+          name: full_name
+          description: The full name of the customer.
+          type: text
+          sample_values: []
+          is_nullable: false
+          is_unique: false
+        - id: 624680f9-2dd7-42dc-a8b5-d3fab6037057
+          name: email
+          description: The email address of the customer used for communication.
+          type: text
+          sample_values: []
+          is_nullable: false
+          is_unique: false
+        - id: 86b33ab0-b7fe-4986-b1ac-3d0a3801ce6f
+          name: loyalty_tier
+          description: The loyalty tier level of the customer, represented by a text
+            code such as ZqSilver, ZqGold, or ZqBronze.
+          type: text
+          sample_values:
+          - ZqSilver
+          - ZqGold
+          - ZqBronze
+          is_nullable: false
+          is_unique: false
+        - id: b2c8bf2f-e224-4896-a30a-ebf43c8173b4
+          name: city
+          description: The city where the customer is located, indicated by a text
+            name such as Zqport, Zqfield, or Zqville.
+          type: text
+          sample_values:
+          - Zqport
+          - Zqfield
+          - Zqville
+          is_nullable: true
+          is_unique: false
+        - id: 36638427-a11e-4fc1-89f7-0261ee382059
+          name: signup_date
+          description: The date when the customer signed up or registered.
+          type: date
+          sample_values: []
+          is_nullable: false
+          is_unique: true
+      - id: b49d5f09-8b98-44a2-bfb8-e534a26a871e
+        name: support_ticket
+        description: ''
+        pk:
+        - ticket_id
+        type: base table
+        columns:
+        - id: 0157c708-4480-43f5-81c9-e4430c59197d
+          name: ticket_id
+          description: A unique identifier assigned to each support ticket.
+          type: integer
+          sample_values: []
+          is_nullable: false
+          is_unique: false
+        - id: dc3ee6b5-9c19-495e-9fd1-62da7aff2f78
+          name: customer_id
+          description: ''
+          type: integer
+          sample_values:
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          is_nullable: false
+          is_unique: false
+        - id: 48a0eeee-f70d-4508-968f-184d78bcf504
+          name: opened_at
+          description: The timestamp indicating when the support ticket was opened.
+          type: timestamp without time zone
+          sample_values: []
+          is_nullable: false
+          is_unique: true
+        - id: 16a1df07-7064-4636-a3d4-1aa547053b26
+          name: priority
+          description: The urgency level of the support ticket, categorized as normal,
+            high, or low.
+          type: text
+          sample_values:
+          - normal
+          - high
+          - low
+          is_nullable: false
+          is_unique: false
+        - id: 96f50fa4-90cc-4f83-8633-2a10f6f43075
+          name: subject
+          description: A brief description or title of the issue reported in the support
+            ticket.
+          type: text
+          sample_values:
+          - Zqsubject 1
+          - Zqsubject 2
+          - Zqsubject 3
+          - Zqsubject 4
+          - Zqsubject 5
+          is_nullable: false
+          is_unique: true
+  foreign_keys:
+  - source_column_id: 47b3af34-3bc6-4d50-9df9-9072547a77c3
+    target_column_id: 0aff1574-e5cf-4b77-a215-f0f3952a713d
+  - source_column_id: 3e160699-4211-4f95-a48b-17a4606e341d
+    target_column_id: 396ba469-8c6f-482a-9d26-3d3e96b403dc
+  - source_column_id: dc3ee6b5-9c19-495e-9fd1-62da7aff2f78
+    target_column_id: 396ba469-8c6f-482a-9d26-3d3e96b403dc
+  joins: []
+semantic_layer:
+  terms:
+  - id: 1fc5ceec-8032-4a7b-a877-24726ee2b7d4
+    name: Customer Account Details
+    description: ''
+    generation_status: generated
+    generation_note: null
+    represents:
+    - d499de6b-1e44-41f0-b33b-fef3e207c3ae
+    columns_attributes:
+    - id: 3b6a7440-e87e-4fd4-9efc-6ee092703e71
+      name: paymentTermsDays
+      description: The number of days provided as credit terms for payment by the
+        customer.
+      column_id: 8b2ab961-5b50-4294-902a-eede8ef8012d
+    - id: 404883fa-3237-406c-b153-474f2555f185
+      name: Account Number
+      description: A unique identifier for each customer account.
+      column_id: 0aff1574-e5cf-4b77-a215-f0f3952a713d
+    - id: d9e9a452-b676-49d8-bd0a-cf6af572be03
+      name: Credit Limit
+      description: The maximum amount of credit allowed to be used by the customer.
+      column_id: 5c56098e-dbf2-4b0d-909e-cea7e3158106
+  - id: c37b9f5d-85d2-485d-929f-18316c1063f9
+    name: Customer Information
+    description: Details about the registered customers.
+    generation_status: generated
+    generation_note: null
+    represents:
+    - d2a76ce9-2db9-44e6-af76-f72460ca8d74
+    columns_attributes:
+    - id: 2077f754-a287-415f-9d4f-4d2279189e6f
+      name: Signup Date
+      description: The date when the customer signed up or registered.
+      column_id: 36638427-a11e-4fc1-89f7-0261ee382059
+    - id: 36d17f3d-48cc-4851-b636-f5fcfd4d38b7
+      name: Full Name
+      description: The full name of the customer.
+      column_id: fa56d4ca-9ecd-448b-8faf-d1425a060480
+    - id: 6681d118-dfdb-4438-91f8-d0f8b6789578
+      name: City
+      description: The city where the customer is located, indicated by a text name
+        such as Zqport, Zqfield, or Zqville.
+      column_id: b2c8bf2f-e224-4896-a30a-ebf43c8173b4
+    - id: 7a9e4bd5-4463-4382-8c0c-1f3def99763e
+      name: Customer ID
+      description: A unique integer identifier for each customer.
+      column_id: 396ba469-8c6f-482a-9d26-3d3e96b403dc
+    - id: b0ce6bee-9a2d-4581-84cb-b76fe59065cf
+      name: Loyalty Tier
+      description: The loyalty tier level of the customer, represented by a text code
+        such as ZqSilver, ZqGold, or ZqBronze.
+      column_id: 86b33ab0-b7fe-4986-b1ac-3d0a3801ce6f
+    - id: cdb44526-47ec-4adb-bdbe-7ff3cbfb8f13
+      name: Email Address
+      description: The email address of the customer used for communication.
+      column_id: 624680f9-2dd7-42dc-a8b5-d3fab6037057
+  - id: 346ded39-8a1b-4146-9ba1-7ca6114cb078
+    name: Invoice
+    description: Information about the invoices issued and due for payment.
+    generation_status: generated
+    generation_note: null
+    represents:
+    - 3be76e3a-cbd5-44e8-b44f-842bcbe100cf
+    columns_attributes:
+    - id: 02a3d91d-9cf0-46e0-a205-26a3bdb4f361
+      name: Total Amount
+      description: Total monetary value of the invoice in dollars.
+      column_id: c8ba18b7-4163-414b-9269-1a97a2d4628b
+    - id: 0790edbe-aaf3-4d5b-bea5-a5666a0f9968
+      name: Currency
+      description: Monetary unit in which the total_amount is expressed, e.g., 'USD'.
+      column_id: 3f9c331b-ee17-46a5-bde2-284691bb9fa3
+    - id: 32bc5e08-e81e-44dc-aae8-913aa8414c6e
+      name: Due Date
+      description: Date by which the invoice payment is due.
+      column_id: ad3e2ee0-6bc7-47cc-9aa7-3c4ee4daa82e
+    - id: 3f4de58a-0e99-455e-bfd4-aaa54236c1aa
+      name: Invoice Number
+      description: Unique identifier for each invoice, formatted as 'ZQI' followed
+        by a sequential number.
+      column_id: ea9d84c4-5300-48a4-9e64-7d3ba78701db
+    - id: f5dc602d-f3b6-432d-be85-66a609526afc
+      name: Issued Date
+      description: Date when the invoice was issued.
+      column_id: e787a4d7-3ca6-40ae-915b-2a678a3ef346
+  - id: d3eeb859-5867-4f42-875e-39b703e3f7ec
+    name: Support Ticket
+    description: A request for help that a customer sent to the support team.
+    generation_status: generated
+    generation_note: null
+    represents:
+    - b49d5f09-8b98-44a2-bfb8-e534a26a871e
+    columns_attributes:
+    - id: 4095a882-7344-4426-8197-8f5b54d0d329
+      name: Opened At
+      description: The timestamp indicating when the support ticket was opened.
+      column_id: 48a0eeee-f70d-4508-968f-184d78bcf504
+    - id: 4a0d3c24-a1d0-48ab-be9e-5b29512ee765
+      name: Priority Level
+      description: The urgency level of the support ticket, categorized as normal,
+        high, or low.
+      column_id: 16a1df07-7064-4636-a3d4-1aa547053b26
+    - id: a3c7c21e-929a-4b2f-994f-2129edb76974
+      name: Ticket ID
+      description: A unique identifier assigned to each support ticket.
+      column_id: 0157c708-4480-43f5-81c9-e4430c59197d
+    - id: ed5b795e-f211-4919-8fa5-bdb9835de166
+      name: Subject
+      description: A brief description or title of the issue reported in the support
+        ticket.
+      column_id: 96f50fa4-90cc-4f83-8633-2a10f6f43075
+  semantic_fks:
+  - column_attribute_id: 7a9e4bd5-4463-4382-8c0c-1f3def99763e
+    column_id: dc3ee6b5-9c19-495e-9fd1-62da7aff2f78
+    use_in_join_paths: true
+    method: declared
+    containment: null
+    vector_distance: null
+    join_verified: null
+    rationale: null
+  - column_attribute_id: 7a9e4bd5-4463-4382-8c0c-1f3def99763e
+    column_id: 3e160699-4211-4f95-a48b-17a4606e341d
+    use_in_join_paths: true
+    method: declared
+    containment: null
+    vector_distance: null
+    join_verified: null
+    rationale: null
+  - column_attribute_id: 404883fa-3237-406c-b153-474f2555f185
+    column_id: 47b3af34-3bc6-4d50-9df9-9072547a77c3
+    use_in_join_paths: true
+    method: declared
+    containment: null
+    vector_distance: null
+    join_verified: null
+    rationale: null
+  sql_attributes:
+    manual: []
+    table: []
+    sql: []
+    bridge_table: []
+  custom_analyses: []
+zones: []

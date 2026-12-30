@@ -1,0 +1,165 @@
+{
+ "data": [
+  {
+   "id": "18851ef6-e336-431b-a6d7-5cc563ef9f62",
+   "name": "Currency",
+   "description": null,
+   "term_name": "Invoice",
+   "source_column": "currency",
+   "datatype": "character",
+   "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+   "sample_values": [
+    "USD"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "3f9c331b-ee17-46a5-bde2-284691bb9fa3",
+    "column_name": "currency",
+    "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+    "table_name": "invoice",
+    "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:54.495065Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "ec4426fe-f286-40d0-816a-1ba5c2b50e2b",
+   "name": "Due Date",
+   "description": null,
+   "term_name": "Invoice",
+   "source_column": "due_on",
+   "datatype": "date",
+   "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "ad3e2ee0-6bc7-47cc-9aa7-3c4ee4daa82e",
+    "column_name": "due_on",
+    "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+    "table_name": "invoice",
+    "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:54.495065Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "d4ec3202-8ad7-4a0f-9343-9f66a86325ff",
+   "name": "Invoice Number",
+   "description": null,
+   "term_name": "Invoice",
+   "source_column": "invoice_no",
+   "datatype": "text",
+   "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+   "sample_values": [
+    "ZQI-1",
+    "ZQI-2",
+    "ZQI-3",
+    "ZQI-4",
+    "ZQI-5"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "ea9d84c4-5300-48a4-9e64-7d3ba78701db",
+    "column_name": "invoice_no",
+    "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+    "table_name": "invoice",
+    "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:54.495065Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "3c645d20-d458-4180-a543-72ccd3966373",
+   "name": "Issued Date",
+   "description": null,
+   "term_name": "Invoice",
+   "source_column": "issued_on",
+   "datatype": "date",
+   "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "e787a4d7-3ca6-40ae-915b-2a678a3ef346",
+    "column_name": "issued_on",
+    "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+    "table_name": "invoice",
+    "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:54.495065Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "5834820a-ae39-48b8-b283-c870c749ff74",
+   "name": "Total Amount",
+   "description": null,
+   "term_name": "Invoice",
+   "source_column": "total_amount",
+   "datatype": "numeric",
+   "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+   "sample_values": [
+    "10.5",
+    "21",
+    "31.5",
+    "42",
+    "52.5"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "c8ba18b7-4163-414b-9269-1a97a2d4628b",
+    "column_name": "total_amount",
+    "table_id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+    "table_name": "invoice",
+    "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:54.495065Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  }
+ ],
+ "count": 5,
+ "total": 5
+}

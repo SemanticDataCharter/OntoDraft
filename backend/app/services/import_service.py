@@ -18,6 +18,7 @@ from rdflib.collection import Collection
 from rdflib.namespace import DC, DCTERMS, OWL, RDF, RDFS, SKOS, XSD
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.auto_ontology import text_hash
 from app.services.exported_terms import is_same_term, record_deprecated
 from app.services.graph_service import GraphNode, GraphService, TermIndex
 from app.utils.labels import clean_synonyms
@@ -333,6 +334,12 @@ async def write_ontology(
     clashes = _Report()
     created: Counter[str] = Counter()
     for node in nodes:
+        item = index.bound_at(node.uri)
+        if item and node.uri not in index.nodes and (
+            node.node_type != "concept" or item.accepted_hash != text_hash(node.label, node.definition)
+        ):
+            clashes.add("Terms whose address belongs to a term from Auto Ontology", node.uri)
+            continue
         gone = next((t for t in index.gone_from(node.uri) if t.uri == node.uri), None)
         if gone is not None and not is_same_term(gone, node.node_type, node.label):
             clashes.add("Terms whose address belongs to another term you exported before", node.uri)

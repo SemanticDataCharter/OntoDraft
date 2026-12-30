@@ -95,3 +95,12 @@ test("keeps the number of columns when asked", () => {
   const { columns } = check(nodes, []);
   assert.equal(check([...nodes, node("new")], [], 0.9, columns).columns, columns);
 });
+
+test("a relationship that places a term yields to a parent", () => {
+  const nodes = ["bill", "invoice", "due", "paid"].map((id) => node(id));
+  const related = (source) => ({ ...edge(source, "invoice", "RELATED_TO"), places: true });
+  const outline = outlineLayout(
+    nodes, [related("due"), related("paid"), edge("paid", "bill", "BROADER")], 1.6,
+  );
+  assert.deepEqual([...outline.treeEdges].sort(), ["due-RELATED_TO-invoice", "paid-BROADER-bill"]);
+});
