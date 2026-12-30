@@ -1,0 +1,112 @@
+{
+ "data": [
+  {
+   "id": "5b6a73b7-63ad-4eae-9adc-b5a30226b6ca",
+   "name": "Account Number",
+   "description": "A unique identifier for each customer account.",
+   "term_name": "Customer Account Information",
+   "source_column": "account_no",
+   "datatype": "text",
+   "table_id": "4d4e9eff-95aa-470f-8177-f309cb870e22",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "04cbaf7e-04a0-425f-83f8-b8cda2f933ed",
+    "column_name": "account_no",
+    "table_id": "4d4e9eff-95aa-470f-8177-f309cb870e22",
+    "table_name": "customer",
+    "schema_id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+    "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+   },
+   "referenced_columns": [
+    {
+     "id": "36bb5489-5bb9-4791-b7ee-98ccc4df99db",
+     "column_name": "account_no",
+     "table_id": "804c59ed-1487-44f5-a448-e653efe4c8ba",
+     "table_name": "invoice",
+     "schema_id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+     "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+    }
+   ],
+   "created": "2026-12-30T19:02:46.619174Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "93db4fe2-c01a-44fd-9983-47b1c0fd2979",
+   "name": "Credit Limit",
+   "description": "The maximum amount of money that can be borrowed or charged to the account holder.",
+   "term_name": "Customer Account Information",
+   "source_column": "credit_limit",
+   "datatype": "numeric",
+   "table_id": "4d4e9eff-95aa-470f-8177-f309cb870e22",
+   "sample_values": [
+    "1000",
+    "2000",
+    "3000",
+    "4000",
+    "5000"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "e758fd0f-7344-4a33-9ebb-cb8a19bc4d23",
+    "column_name": "credit_limit",
+    "table_id": "4d4e9eff-95aa-470f-8177-f309cb870e22",
+    "table_name": "customer",
+    "schema_id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+    "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:02:46.619174Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "fd006355-b096-4425-b030-ce138bfc000c",
+   "name": "Payment Terms Days",
+   "description": "The number of days a customer has to pay before interest is charged on their account.",
+   "term_name": "Customer Account Information",
+   "source_column": "payment_terms_days",
+   "datatype": "integer",
+   "table_id": "4d4e9eff-95aa-470f-8177-f309cb870e22",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "1ff79b83-2519-456d-83ff-49dfca4de2ab",
+    "column_name": "payment_terms_days",
+    "table_id": "4d4e9eff-95aa-470f-8177-f309cb870e22",
+    "table_name": "customer",
+    "schema_id": "4c37330b-bf0f-4932-a881-16b451b9877a",
+    "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:02:46.619174Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  }
+ ],
+ "count": 3,
+ "total": 3
+}

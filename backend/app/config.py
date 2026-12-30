@@ -12,8 +12,16 @@ import json
 import re
 from functools import lru_cache
 from typing import Annotated, ClassVar
+from urllib.parse import urlsplit
 
-from pydantic import AliasChoices, Field, computed_field, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    Field,
+    SecretStr,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -69,6 +77,30 @@ class Settings(BaseSettings):
         ge=1000,
         validation_alias=AliasChoices("ONTODRAFT_CHUNK_SIZE", "CHUNK_SIZE"),
     )
+
+    # -- Auto Ontology --
+    # Only here, not on the screen: whoever could change the address could have
+    # the token sent to them.
+    AUTO_ONTOLOGY_URL: str = Field(
+        default="",
+        validation_alias=AliasChoices("ONTODRAFT_AUTO_ONTOLOGY_URL", "AUTO_ONTOLOGY_URL"),
+    )
+    AUTO_ONTOLOGY_TOKEN: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("ONTODRAFT_AUTO_ONTOLOGY_TOKEN", "AUTO_ONTOLOGY_TOKEN"),
+    )
+
+    @field_validator("AUTO_ONTOLOGY_URL")
+    @classmethod
+    def _check_auto_ontology_url(cls, value: str) -> str:
+        value = value.strip().rstrip("/")
+        parts = urlsplit(value)
+        if value and (
+            parts.scheme not in ("http", "https") or not parts.hostname
+            or parts.username or parts.query or parts.fragment
+        ):
+            raise ValueError("must be an address such as https://auto-ontology.example.com")
+        return value
 
     # -- Database --
     DATABASE_URL: str = (

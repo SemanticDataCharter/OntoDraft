@@ -17,6 +17,8 @@ export interface OutlineEdge {
   source: string;
   target: string;
   edge_type: string;
+  /** Places the term below the other one if no relationship of TREE_EDGES does. */
+  places?: boolean;
 }
 
 export interface Outline {
@@ -92,8 +94,9 @@ function buildForest(
   const ordered = [...edges].sort(
     (a, b) => place(a.source) - place(b.source) || place(a.target) - place(b.target),
   );
-  for (const edge of ordered) {
-    if (!TREE_EDGES.has(edge.edge_type)) continue;
+  const placing = ordered.filter((e) => TREE_EDGES.has(e.edge_type));
+  placing.push(...ordered.filter((e) => e.places && !TREE_EDGES.has(e.edge_type)));
+  for (const edge of placing) {
     // The first parent places a term. A loop of parents stays open.
     if (!byId.has(edge.source) || !byId.has(edge.target)) continue;
     if (parentEdge.has(edge.source) || isAncestor(edge.source, edge.target)) continue;

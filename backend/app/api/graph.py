@@ -14,6 +14,7 @@ from app.database import get_db
 from app.models.ontology import Ontology
 from app.schemas.common import StatusResponse
 from app.schemas.graph import (
+    AutoOntologyOrigin,
     ClassCreate,
     ClassUpdate,
     GraphData,
@@ -31,6 +32,7 @@ from app.services.graph_service import (
 from app.services.graph_service import (
     GraphNode as ServiceGraphNode,
 )
+from app.services.source_terms import CertifiedTextError, load_bound
 from app.utils.addresses import resolve_address
 
 logger = logging.getLogger(__name__)
@@ -106,13 +108,25 @@ async def get_graph(
     await _get_ontology_or_404(ontology_id, session)
     try:
         service_data = await GraphService.get_graph(session, ontology_id)
+        bound = await load_bound(session, ontology_id)
     except Exception:
         logger.exception("Failed to retrieve graph for ontology %s.", ontology_id)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve graph data.",
         )
-    return _to_schema_graph(service_data)
+    graph = _to_schema_graph(service_data)
+    for node in graph.nodes:
+        if item := bound.get(node.uri):
+            node.from_auto_ontology = AutoOntologyOrigin(
+                kind=item.kind,
+                read_only=not item.detached,
+                columns=[
+                    ".".join(filter(None, (c["database"], c["schema"], c["table"], c["column"])))
+                    for c in (item.columns if item.kind == "column" else item.tables) or []
+                ],
+            )
+    return graph
 
 
 @router.post(
@@ -193,6 +207,8 @@ async def update_class(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"No term has the address {decoded_uri}.",
         )
+    except CertifiedTextError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

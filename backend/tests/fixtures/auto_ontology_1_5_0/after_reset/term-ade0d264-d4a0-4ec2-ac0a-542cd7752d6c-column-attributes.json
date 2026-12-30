@@ -1,0 +1,208 @@
+{
+ "data": [
+  {
+   "id": "f9e51f1f-9b4f-445c-8f14-22e132447aa7",
+   "name": "City",
+   "description": "The city where the customer is located, indicated by a text name such as Zqport, Zqfield, or Zqville.",
+   "term_name": "Customer Information",
+   "source_column": "city",
+   "datatype": "text",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": [
+    "Zqport",
+    "Zqfield",
+    "Zqville"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "b2c8bf2f-e224-4896-a30a-ebf43c8173b4",
+    "column_name": "city",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:54.572326Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "37b194db-68c8-4fe9-a06d-c923a095d43f",
+   "name": "Customer ID",
+   "description": "A unique integer identifier for each customer.",
+   "term_name": "Customer Information",
+   "source_column": "customer_id",
+   "datatype": "integer",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "396ba469-8c6f-482a-9d26-3d3e96b403dc",
+    "column_name": "customer_id",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [
+    {
+     "id": "3e160699-4211-4f95-a48b-17a4606e341d",
+     "column_name": "crm_customer_id",
+     "table_id": "d499de6b-1e44-41f0-b33b-fef3e207c3ae",
+     "table_name": "customer",
+     "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+     "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+    },
+    {
+     "id": "dc3ee6b5-9c19-495e-9fd1-62da7aff2f78",
+     "column_name": "customer_id",
+     "table_id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+     "table_name": "support_ticket",
+     "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+     "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+    }
+   ],
+   "created": "2026-12-30T19:01:54.572326Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "e3478849-e364-4568-9a65-9d44a3990593",
+   "name": "Email Address",
+   "description": "The email address of the customer used for communication.",
+   "term_name": "Customer Information",
+   "source_column": "email",
+   "datatype": "text",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "624680f9-2dd7-42dc-a8b5-d3fab6037057",
+    "column_name": "email",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:54.572326Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "7705e41f-0534-4e51-a067-a7fb0f6329b0",
+   "name": "Full Name",
+   "description": "The full name of the customer.",
+   "term_name": "Customer Information",
+   "source_column": "full_name",
+   "datatype": "text",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "fa56d4ca-9ecd-448b-8faf-d1425a060480",
+    "column_name": "full_name",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:54.572326Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "86cad2bd-fa33-4e07-8f5e-e86d09f72b27",
+   "name": "Loyalty Tier",
+   "description": "The loyalty tier level of the customer, represented by a text code such as ZqSilver, ZqGold, or ZqBronze.",
+   "term_name": "Customer Information",
+   "source_column": "loyalty_tier",
+   "datatype": "text",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": [
+    "ZqSilver",
+    "ZqGold",
+    "ZqBronze"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "86b33ab0-b7fe-4986-b1ac-3d0a3801ce6f",
+    "column_name": "loyalty_tier",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:54.572326Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "8124c013-59a2-4db8-80da-b05935fb2fae",
+   "name": "Signup Date",
+   "description": "The date when the customer signed up or registered; format: YYYY-MM-DD",
+   "term_name": "Customer Information",
+   "source_column": "signup_date",
+   "datatype": "date",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "36638427-a11e-4fc1-89f7-0261ee382059",
+    "column_name": "signup_date",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:54.572326Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  }
+ ],
+ "count": 6,
+ "total": 6
+}

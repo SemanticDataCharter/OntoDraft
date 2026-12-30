@@ -1,0 +1,129 @@
+{
+ "data": [
+  {
+   "id": "8fb0b039-fcac-432b-ad20-23e3001ee8a1",
+   "name": "Issue Subject",
+   "description": "A brief description or title of the issue reported in the support ticket.",
+   "term_name": "Support Ticket",
+   "source_column": "subject",
+   "datatype": "text",
+   "table_id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+   "sample_values": [
+    "Zqsubject 1",
+    "Zqsubject 2",
+    "Zqsubject 3",
+    "Zqsubject 4",
+    "Zqsubject 5"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "96f50fa4-90cc-4f83-8633-2a10f6f43075",
+    "column_name": "subject",
+    "table_id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+    "table_name": "support_ticket",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:56.975755Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "01909e81-dcc8-4ba7-9602-de75ca13fd30",
+   "name": "Opened At",
+   "description": "The timestamp indicating when the support ticket was opened.",
+   "term_name": "Support Ticket",
+   "source_column": "opened_at",
+   "datatype": "timestamp without time zone",
+   "table_id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "48a0eeee-f70d-4508-968f-184d78bcf504",
+    "column_name": "opened_at",
+    "table_id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+    "table_name": "support_ticket",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:56.975755Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "c20e9cba-cc40-4527-bb81-12fe8ab30f7e",
+   "name": "Priority Level",
+   "description": "The urgency level of the support ticket, categorized as normal, high, or low.",
+   "term_name": "Support Ticket",
+   "source_column": "priority",
+   "datatype": "text",
+   "table_id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+   "sample_values": [
+    "normal",
+    "high",
+    "low"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "16a1df07-7064-4636-a3d4-1aa547053b26",
+    "column_name": "priority",
+    "table_id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+    "table_name": "support_ticket",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:56.975755Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  },
+  {
+   "id": "79705131-d44d-436a-a6f4-626a8120d33d",
+   "name": "Ticket ID",
+   "description": "A unique identifier assigned to each support ticket.",
+   "term_name": "Support Ticket",
+   "source_column": "ticket_id",
+   "datatype": "integer",
+   "table_id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+   "sample_values": null,
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "0157c708-4480-43f5-81c9-e4430c59197d",
+    "column_name": "ticket_id",
+    "table_id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+    "table_name": "support_ticket",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T19:01:56.975755Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null
+  }
+ ],
+ "count": 4,
+ "total": 4
+}

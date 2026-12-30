@@ -1,0 +1,245 @@
+{
+ "data": [
+  {
+   "id": "6681d118-dfdb-4438-91f8-d0f8b6789578",
+   "name": "City",
+   "description": "The city where the customer is located, indicated by a text name such as Zqport, Zqfield, or Zqville.",
+   "term_name": "Customer Information",
+   "source_column": "city",
+   "datatype": "text",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": [
+    "Zqport",
+    "Zqfield",
+    "Zqville"
+   ],
+   "certified": false,
+   "review_status": "pending",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "b2c8bf2f-e224-4896-a30a-ebf43c8173b4",
+    "column_name": "city",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T17:25:02.853279Z",
+   "modified": null,
+   "created_by": null,
+   "modified_by": null,
+   "created_by_user": null,
+   "modified_by_user": null
+  },
+  {
+   "id": "7a9e4bd5-4463-4382-8c0c-1f3def99763e",
+   "name": "Customer ID",
+   "description": "A unique integer identifier for each customer.",
+   "term_name": "Customer Information",
+   "source_column": "customer_id",
+   "datatype": "integer",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": null,
+   "certified": true,
+   "review_status": "current",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "396ba469-8c6f-482a-9d26-3d3e96b403dc",
+    "column_name": "customer_id",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [
+    {
+     "id": "3e160699-4211-4f95-a48b-17a4606e341d",
+     "column_name": "crm_customer_id",
+     "table_id": "d499de6b-1e44-41f0-b33b-fef3e207c3ae",
+     "table_name": "customer",
+     "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+     "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+    },
+    {
+     "id": "dc3ee6b5-9c19-495e-9fd1-62da7aff2f78",
+     "column_name": "customer_id",
+     "table_id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+     "table_name": "support_ticket",
+     "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+     "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+    }
+   ],
+   "created": "2026-12-30T17:25:02.853279Z",
+   "modified": "2026-12-30T19:01:33.079514Z",
+   "created_by": null,
+   "modified_by": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+   "created_by_user": null,
+   "modified_by_user": {
+    "id": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+    "name": "admin@example.com",
+    "email": "admin@example.com",
+    "image": null
+   }
+  },
+  {
+   "id": "cdb44526-47ec-4adb-bdbe-7ff3cbfb8f13",
+   "name": "Email Address",
+   "description": "The email address of the customer used for communication.",
+   "term_name": "Customer Information",
+   "source_column": "email",
+   "datatype": "text",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": null,
+   "certified": true,
+   "review_status": "current",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "624680f9-2dd7-42dc-a8b5-d3fab6037057",
+    "column_name": "email",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T17:25:02.853279Z",
+   "modified": "2026-12-30T19:01:29.705394Z",
+   "created_by": null,
+   "modified_by": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+   "created_by_user": null,
+   "modified_by_user": {
+    "id": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+    "name": "admin@example.com",
+    "email": "admin@example.com",
+    "image": null
+   }
+  },
+  {
+   "id": "36d17f3d-48cc-4851-b636-f5fcfd4d38b7",
+   "name": "Full Name",
+   "description": "The full name of the customer.",
+   "term_name": "Customer Information",
+   "source_column": "full_name",
+   "datatype": "text",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": null,
+   "certified": true,
+   "review_status": "current",
+   "zones": [],
+   "tags": [
+    {
+     "id": "87e15229-f0d0-45df-80a6-6d225744c9a9",
+     "name": "PII"
+    }
+   ],
+   "primary_column": {
+    "id": "fa56d4ca-9ecd-448b-8faf-d1425a060480",
+    "column_name": "full_name",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T17:25:02.853279Z",
+   "modified": "2026-12-30T19:01:29.737126Z",
+   "created_by": null,
+   "modified_by": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+   "created_by_user": null,
+   "modified_by_user": {
+    "id": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+    "name": "admin@example.com",
+    "email": "admin@example.com",
+    "image": null
+   }
+  },
+  {
+   "id": "b0ce6bee-9a2d-4581-84cb-b76fe59065cf",
+   "name": "Loyalty Tier",
+   "description": "The loyalty tier level of the customer, represented by a text code such as ZqSilver, ZqGold, or ZqBronze.",
+   "term_name": "Customer Information",
+   "source_column": "loyalty_tier",
+   "datatype": "text",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": [
+    "ZqSilver",
+    "ZqGold",
+    "ZqBronze"
+   ],
+   "certified": true,
+   "review_status": "current",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "86b33ab0-b7fe-4986-b1ac-3d0a3801ce6f",
+    "column_name": "loyalty_tier",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T17:25:02.853279Z",
+   "modified": "2026-12-30T19:01:29.768698Z",
+   "created_by": null,
+   "modified_by": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+   "created_by_user": null,
+   "modified_by_user": {
+    "id": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+    "name": "admin@example.com",
+    "email": "admin@example.com",
+    "image": null
+   }
+  },
+  {
+   "id": "2077f754-a287-415f-9d4f-4d2279189e6f",
+   "name": "Signup Date",
+   "description": "The date when the customer signed up or registered.",
+   "term_name": "Customer Information",
+   "source_column": "signup_date",
+   "datatype": "date",
+   "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+   "sample_values": null,
+   "certified": true,
+   "review_status": "current",
+   "zones": [],
+   "tags": [],
+   "primary_column": {
+    "id": "36638427-a11e-4fc1-89f7-0261ee382059",
+    "column_name": "signup_date",
+    "table_id": "d2a76ce9-2db9-44e6-af76-f72460ca8d74",
+    "table_name": "customer",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   },
+   "referenced_columns": [],
+   "created": "2026-12-30T17:25:02.853279Z",
+   "modified": "2026-12-30T19:01:29.798105Z",
+   "created_by": null,
+   "modified_by": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+   "created_by_user": null,
+   "modified_by_user": {
+    "id": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+    "name": "admin@example.com",
+    "email": "admin@example.com",
+    "image": null
+   }
+  }
+ ],
+ "count": 6,
+ "total": 6
+}

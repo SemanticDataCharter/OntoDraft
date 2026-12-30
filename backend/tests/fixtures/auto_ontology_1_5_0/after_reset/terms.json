@@ -1,0 +1,102 @@
+{
+ "terms": [
+  {
+   "id": "4fdaeba1-00e3-4560-b01b-a74db7bf5607",
+   "name": "Customer Details",
+   "description": "Information about each customer account.",
+   "synonyms": [],
+   "name_certified": false,
+   "description_certified": false,
+   "certification": "pending",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "billing"
+   ],
+   "tags": []
+  },
+  {
+   "id": "ade0d264-d4a0-4ec2-ac0a-542cd7752d6c",
+   "name": "Customer Information",
+   "description": "This term contains the core information about each customer including unique identifier, name, communication details, loyalty status, and registration date.",
+   "synonyms": [],
+   "name_certified": false,
+   "description_certified": false,
+   "certification": "pending",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "crm"
+   ],
+   "tags": []
+  },
+  {
+   "id": "5218d8e9-b7fa-4382-8cbf-bc0c22645cba",
+   "name": "Invoice",
+   "description": "A document issued to a customer requesting payment for goods or services.",
+   "synonyms": [],
+   "name_certified": false,
+   "description_certified": false,
+   "certification": "pending",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "billing"
+   ],
+   "tags": []
+  },
+  {
+   "id": "78cd6758-3dde-4fbe-b46d-41953931294a",
+   "name": "Support Ticket",
+   "description": "Information related to customer support tickets.",
+   "synonyms": [],
+   "name_certified": false,
+   "description_certified": false,
+   "certification": "pending",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "crm"
+   ],
+   "tags": []
+  }
+ ],
+ "total": 4,
+ "column_attribute_counts": [
+  {
+   "term_id": "4fdaeba1-00e3-4560-b01b-a74db7bf5607",
+   "count": 3
+  },
+  {
+   "term_id": "5218d8e9-b7fa-4382-8cbf-bc0c22645cba",
+   "count": 5
+  },
+  {
+   "term_id": "78cd6758-3dde-4fbe-b46d-41953931294a",
+   "count": 4
+  },
+  {
+   "term_id": "ade0d264-d4a0-4ec2-ac0a-542cd7752d6c",
+   "count": 6
+  }
+ ],
+ "sql_attribute_counts": [],
+ "related_counts": [
+  {
+   "term_id": "4fdaeba1-00e3-4560-b01b-a74db7bf5607",
+   "count": 2
+  },
+  {
+   "term_id": "ade0d264-d4a0-4ec2-ac0a-542cd7752d6c",
+   "count": 2
+  },
+  {
+   "term_id": "5218d8e9-b7fa-4382-8cbf-bc0c22645cba",
+   "count": 1
+  },
+  {
+   "term_id": "78cd6758-3dde-4fbe-b46d-41953931294a",
+   "count": 1
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "data": {
+  "id": "5218d8e9-b7fa-4382-8cbf-bc0c22645cba",
+  "name": "Invoice",
+  "description": "A document issued to a customer requesting payment for goods or services.",
+  "synonyms": [],
+  "name_certified": false,
+  "description_certified": false,
+  "certification": "pending",
+  "owner_id": null,
+  "zones": [],
+  "table_count": 1,
+  "tables": [
+   {
+    "id": "3be76e3a-cbd5-44e8-b44f-842bcbe100cf",
+    "name": "invoice",
+    "schema_id": "13df7b02-f4ee-4118-b5b4-4fd83e13c442",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   }
+  ],
+  "related_terms": [
+   {
+    "id": "4fdaeba1-00e3-4560-b01b-a74db7bf5607",
+    "name": "Customer Details",
+    "description": "Information about each customer account."
+   }
+  ],
+  "tags": [],
+  "created": "2026-12-30T19:01:54.495065Z",
+  "modified": null,
+  "created_by": null,
+  "modified_by": null
+ }
+}

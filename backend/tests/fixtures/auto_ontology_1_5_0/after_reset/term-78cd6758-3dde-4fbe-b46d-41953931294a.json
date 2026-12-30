@@ -1,0 +1,34 @@
+{
+ "data": {
+  "id": "78cd6758-3dde-4fbe-b46d-41953931294a",
+  "name": "Support Ticket",
+  "description": "Information related to customer support tickets.",
+  "synonyms": [],
+  "name_certified": false,
+  "description_certified": false,
+  "certification": "pending",
+  "owner_id": null,
+  "zones": [],
+  "table_count": 1,
+  "tables": [
+   {
+    "id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+    "name": "support_ticket",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   }
+  ],
+  "related_terms": [
+   {
+    "id": "ade0d264-d4a0-4ec2-ac0a-542cd7752d6c",
+    "name": "Customer Information",
+    "description": "This term contains the core information about each customer including unique identifier, name, communication details, loyalty status, and registration date."
+   }
+  ],
+  "tags": [],
+  "created": "2026-12-30T19:01:56.975755Z",
+  "modified": null,
+  "created_by": null,
+  "modified_by": null
+ }
+}

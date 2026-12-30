@@ -1,0 +1,41 @@
+{
+ "data": {
+  "id": "d3eeb859-5867-4f42-875e-39b703e3f7ec",
+  "name": "Support Ticket",
+  "description": "A request for help that a customer sent to the support team.",
+  "synonyms": [],
+  "name_certified": true,
+  "description_certified": true,
+  "certification": "partial",
+  "owner_id": null,
+  "zones": [],
+  "table_count": 1,
+  "tables": [
+   {
+    "id": "b49d5f09-8b98-44a2-bfb8-e534a26a871e",
+    "name": "support_ticket",
+    "schema_id": "238c1321-4ddc-442c-9174-740d8a160a52",
+    "db_id": "909be91a-0c14-4415-9284-40270a9d24d1"
+   }
+  ],
+  "related_terms": [
+   {
+    "id": "c37b9f5d-85d2-485d-929f-18316c1063f9",
+    "name": "Customer Information",
+    "description": "Details about the registered customers."
+   }
+  ],
+  "tags": [],
+  "created": "2026-12-30T17:25:05.476093Z",
+  "modified": "2026-12-30T19:01:29.978843Z",
+  "created_by": null,
+  "modified_by": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+  "created_by_user": null,
+  "modified_by_user": {
+   "id": "0de2dd8c-592c-40f5-bdce-9e53c2b7a6a5",
+   "name": "admin@example.com",
+   "email": "admin@example.com",
+   "image": null
+  }
+ }
+}

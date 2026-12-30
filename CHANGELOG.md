@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Terms from [Auto Ontology](https://github.com/NVIDIA/auto-ontology), NVIDIA's open-source tool that proposes terms for database tables and columns. OntoDraft reads the terms and columns that people certified there, and adds the ones you choose as untyped terms. See [the guide](docs/auto-ontology.md).
+- A text that quotes a value from the database, and a term or column tagged as personal data, wait until a person confirms them.
+- When a certified text changes in Auto Ontology, OntoDraft shows the old and new text and applies the change when you accept it. The address stays.
+- After a source is reset in Auto Ontology, a list of suggested matches lets each term keep its address.
+- A column map: a private CSV file with the address that each database column means.
+- Addresses from the vocabulary registry of SDC_Agents can be imported.
+- Settings `ONTODRAFT_AUTO_ONTOLOGY_URL` and `ONTODRAFT_AUTO_ONTOLOGY_TOKEN`. An upgrade does not add them to an existing settings file.
+
+### Changed
+
+- The name and definition of a term from Auto Ontology are read-only in OntoDraft.
+- When a change to a term is refused, the editor says why.
+
 ## [4.2.0] - 2026-12-30
 
 ### Added

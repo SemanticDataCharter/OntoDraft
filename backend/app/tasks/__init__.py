@@ -28,9 +28,10 @@ celery_app.config_from_object(
         "task_acks_late": True,
         "worker_prefetch_multiplier": 1,
         "task_default_queue": "ontodraft",
-        "include": ["app.tasks.processing"],
+        "include": ["app.tasks.processing", "app.tasks.auto_ontology"],
         "task_routes": {
             "app.tasks.processing.process_ontology_task": {"queue": "ontodraft"},
+            "app.tasks.auto_ontology.read_auto_ontology_task": {"queue": "ontodraft"},
         },
     }
 )
@@ -39,7 +40,7 @@ celery_app.config_from_object(
 celery_app.autodiscover_tasks(["app.tasks"])
 
 # Explicit task imports so Celery can find them at worker startup
-from app.tasks import processing  # noqa: E402, F401
+from app.tasks import auto_ontology, processing  # noqa: E402, F401
 
 
 @worker_init.connect

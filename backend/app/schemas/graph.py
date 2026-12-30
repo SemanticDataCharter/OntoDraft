@@ -12,6 +12,14 @@ from pydantic import BaseModel, Field
 # ---------------------------------------------------------------------------
 
 
+class AutoOntologyOrigin(BaseModel):
+    """That a term comes from Auto Ontology. For the screen; no export holds it."""
+
+    kind: Literal["term", "column"]
+    read_only: bool
+    columns: list[str] = Field(default_factory=list)  # or tables, for a term
+
+
 class GraphNode(BaseModel):
     """Single node in the visual graph."""
 
@@ -23,6 +31,7 @@ class GraphNode(BaseModel):
     description: str = ""
     definition: str = ""
     synonyms: list[str] = Field(default_factory=list)
+    from_auto_ontology: AutoOntologyOrigin | None = None
 
 
 class GraphEdge(BaseModel):

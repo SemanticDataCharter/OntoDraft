@@ -1,0 +1,102 @@
+{
+ "terms": [
+  {
+   "id": "1fc5ceec-8032-4a7b-a877-24726ee2b7d4",
+   "name": "Customer Account Details",
+   "description": "",
+   "synonyms": [],
+   "name_certified": true,
+   "description_certified": true,
+   "certification": "partial",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "billing"
+   ],
+   "tags": []
+  },
+  {
+   "id": "c37b9f5d-85d2-485d-929f-18316c1063f9",
+   "name": "Customer Information",
+   "description": "Details about the registered customers.",
+   "synonyms": [],
+   "name_certified": true,
+   "description_certified": true,
+   "certification": "partial",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "crm"
+   ],
+   "tags": []
+  },
+  {
+   "id": "346ded39-8a1b-4146-9ba1-7ca6114cb078",
+   "name": "Invoice",
+   "description": "Information about the invoices issued and due for payment.",
+   "synonyms": [],
+   "name_certified": true,
+   "description_certified": true,
+   "certification": "partial",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "billing"
+   ],
+   "tags": []
+  },
+  {
+   "id": "d3eeb859-5867-4f42-875e-39b703e3f7ec",
+   "name": "Support Ticket",
+   "description": "A request for help that a customer sent to the support team.",
+   "synonyms": [],
+   "name_certified": true,
+   "description_certified": true,
+   "certification": "partial",
+   "owner_id": null,
+   "zones": [],
+   "schema_names": [
+    "crm"
+   ],
+   "tags": []
+  }
+ ],
+ "total": 4,
+ "column_attribute_counts": [
+  {
+   "term_id": "1fc5ceec-8032-4a7b-a877-24726ee2b7d4",
+   "count": 3
+  },
+  {
+   "term_id": "346ded39-8a1b-4146-9ba1-7ca6114cb078",
+   "count": 5
+  },
+  {
+   "term_id": "c37b9f5d-85d2-485d-929f-18316c1063f9",
+   "count": 6
+  },
+  {
+   "term_id": "d3eeb859-5867-4f42-875e-39b703e3f7ec",
+   "count": 4
+  }
+ ],
+ "sql_attribute_counts": [],
+ "related_counts": [
+  {
+   "term_id": "1fc5ceec-8032-4a7b-a877-24726ee2b7d4",
+   "count": 2
+  },
+  {
+   "term_id": "c37b9f5d-85d2-485d-929f-18316c1063f9",
+   "count": 2
+  },
+  {
+   "term_id": "346ded39-8a1b-4146-9ba1-7ca6114cb078",
+   "count": 1
+  },
+  {
+   "term_id": "d3eeb859-5867-4f42-875e-39b703e3f7ec",
+   "count": 1
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 import { useRef, useEffect, useMemo } from "react";
 import cytoscape, { Core, EventObject } from "cytoscape";
-import { GraphData } from "@/types/ontology";
+import { GraphData, GraphEdge } from "@/types/ontology";
 import {
   createConnectionTool,
   type IConnectionTool,
@@ -287,10 +287,16 @@ export default function GraphViewer({
 
   // Convert graph data to cytoscape elements
   const elements = useMemo(() => {
+    // A column from Auto Ontology is related to the term of its table, and stands below it.
+    const kinds = new Map((data.nodes ?? []).map((n) => [n.id, n.from_auto_ontology?.kind]));
+    const isColumn = (edge: GraphEdge) =>
+      edge.edge_type === "RELATED_TO" &&
+      kinds.get(edge.source) === "column" &&
+      kinds.get(edge.target) === "term";
     const below = new Set<string>();
     const above = new Set<string>();
     for (const edge of data.edges ?? []) {
-      if (!TREE_EDGES.has(edge.edge_type)) continue;
+      if (!TREE_EDGES.has(edge.edge_type) && !isColumn(edge)) continue;
       below.add(edge.source);
       above.add(edge.target);
     }
@@ -321,6 +327,7 @@ export default function GraphViewer({
         target: edge.target,
         edge_type: edge.edge_type || "RELATED_TO",
         label: edge.edge_type || "",
+        places: isColumn(edge),
       },
     }));
 

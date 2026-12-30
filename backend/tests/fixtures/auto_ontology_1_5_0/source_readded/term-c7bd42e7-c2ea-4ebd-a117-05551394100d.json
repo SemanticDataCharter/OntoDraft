@@ -1,0 +1,39 @@
+{
+ "data": {
+  "id": "c7bd42e7-c2ea-4ebd-a117-05551394100d",
+  "name": "Customer",
+  "description": "Details and history of a customer's registration and loyalty status.",
+  "synonyms": [],
+  "name_certified": false,
+  "description_certified": false,
+  "certification": "pending",
+  "owner_id": null,
+  "zones": [],
+  "table_count": 1,
+  "tables": [
+   {
+    "id": "4627742b-52dc-4989-90da-0f64906f28c5",
+    "name": "customer",
+    "schema_id": "5fa8cad5-4d37-49e9-af73-aa2a253f3c2e",
+    "db_id": "7868a10f-e798-489f-8cad-a0a09e1867b1"
+   }
+  ],
+  "related_terms": [
+   {
+    "id": "f0117cf0-e839-4bd1-ba4d-4e77a7a69e60",
+    "name": "Customer Account Information",
+    "description": "Details related to each customer's account."
+   },
+   {
+    "id": "05b84913-c1a0-4af9-b69c-b1dbb6c4c5ad",
+    "name": "Support Ticket",
+    "description": "A record of a support request or issue."
+   }
+  ],
+  "tags": [],
+  "created": "2026-12-30T19:02:49.375370Z",
+  "modified": null,
+  "created_by": null,
+  "modified_by": null
+ }
+}

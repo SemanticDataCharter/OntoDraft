@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Ontology } from "@/types/ontology";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import {
   CheckCircle,
+  Database,
   Download,
   Edit3,
   Eye,
@@ -156,6 +158,14 @@ export default function Toolbar({
             </SelectContent>
           </Select>
         </div>
+
+        {/* Terms from Auto Ontology */}
+        <Button variant="outline" size="sm" asChild>
+          <Link to={`/ontologies/${ontology.id}/auto-ontology`}>
+            <Database className="mr-1.5 h-3.5 w-3.5" />
+            Auto Ontology
+          </Link>
+        </Button>
 
         {/* Create Version */}
         <Button variant="outline" size="sm" onClick={onCreateVersion}>

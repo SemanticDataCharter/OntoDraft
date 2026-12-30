@@ -80,6 +80,9 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
   const [relTarget, setRelTarget] = useState("");
   const [relType, setRelType] = useState("");
 
+  // A certified name and definition are changed in Auto Ontology.
+  const certified = node?.from_auto_ontology?.read_only ?? false;
+
   // Reset edit state when node changes
   useEffect(() => {
     if (node) {
@@ -115,15 +118,14 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
       await updateClass.mutateAsync({
         uri: node.uri,
         payload: {
-          label: editLabel.trim(),
+          ...(!certified && { label: editLabel.trim(), definition: editDefinition.trim() }),
           description: editDescription.trim(),
-          definition: editDefinition.trim(),
           synonyms: editSynonyms.split("\n").map((s) => s.trim()).filter(Boolean),
         },
       });
       toast.success("Node updated");
-    } catch {
-      toast.error("Failed to update node");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update node");
     }
   };
 
@@ -215,10 +217,26 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
               <p className="mt-0.5 break-all font-mono text-xs">{node.uri}</p>
             </div>
 
+            {/* Auto Ontology */}
+            {node.from_auto_ontology && (
+              <div className="rounded-md bg-muted p-3 text-xs">
+                <p>
+                  {certified
+                    ? "Certified in Auto Ontology. Change its name or definition there, and read it again."
+                    : "It came from Auto Ontology, which no longer has it. You can edit it here."}
+                </p>
+                {node.from_auto_ontology.columns.map((column) => (
+                  <p key={column} className="mt-1 break-all font-mono text-muted-foreground">
+                    {column}
+                  </p>
+                ))}
+              </div>
+            )}
+
             {/* Label */}
             <div>
               <Label htmlFor="nodeLabel">Label</Label>
-              {editMode ? (
+              {editMode && !certified ? (
                 <Input
                   id="nodeLabel"
                   value={editLabel}
@@ -268,10 +286,10 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
             </div>
 
             {/* Definition */}
-            {(editMode || node.definition) && (
+            {((editMode && !certified) || node.definition) && (
               <div>
                 <Label htmlFor="nodeDefinition">Definition</Label>
-                {editMode ? (
+                {editMode && !certified ? (
                   <Textarea
                     id="nodeDefinition"
                     value={editDefinition}
