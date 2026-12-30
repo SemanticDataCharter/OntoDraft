@@ -14,6 +14,7 @@ import {
 import {
   CheckCircle,
   Database,
+  GitMerge,
   Download,
   Edit3,
   Eye,
@@ -164,6 +165,12 @@ export default function Toolbar({
           <Link to={`/ontologies/${ontology.id}/auto-ontology`}>
             <Database className="mr-1.5 h-3.5 w-3.5" />
             Auto Ontology
+          </Link>
+        </Button>
+        <Button variant="outline" size="sm" asChild>
+          <Link to={`/ontologies/${ontology.id}/matching`}>
+            <GitMerge className="mr-1.5 h-3.5 w-3.5" />
+            Match terms
           </Link>
         </Button>
 

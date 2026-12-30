@@ -9,6 +9,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.api.auto_ontology import router as auto_ontology_router
+from app.api.matching import router as matching_router
 from app.api.documents import router as documents_router
 from app.api.events import router as events_router
 from app.api.export import router as export_router
@@ -29,6 +30,7 @@ api_router.include_router(documents_router)
 api_router.include_router(processing_router)
 api_router.include_router(import_router)
 api_router.include_router(auto_ontology_router)
+api_router.include_router(matching_router)
 api_router.include_router(graph_router)
 api_router.include_router(export_router)
 api_router.include_router(validation_router)

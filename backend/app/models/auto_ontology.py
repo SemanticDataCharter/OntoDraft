@@ -89,6 +89,10 @@ class AutoOntologyItem(Base):
     )
     # Empty for an address from an SDC_Agents registry that is not in the graph yet.
     added_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    # SDC_Agents exported this address before OntoDraft had it.
+    exported_before: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
 
     def __repr__(self) -> str:
         return f"<AutoOntologyItem {self.kind} {self.source_id} uri={self.uri!r}>"

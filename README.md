@@ -49,7 +49,7 @@ Already have an ontology? Import it directly. The Create Ontology wizard offers 
 
 ### Bring In Terms from Auto Ontology
 
-[Auto Ontology](https://github.com/NVIDIA/auto-ontology) from NVIDIA proposes terms for the tables and columns of your databases, and your people certify them there. OntoDraft reads the certified ones, shows you what is new or changed, and adds what you choose. Texts that quote a value from your database, and terms tagged as personal data, wait until a person has looked at them. Each term keeps its address when it is renamed, and after a source is reset once you confirm the matches. A private file says which term each column means. See [Bring in terms from Auto Ontology](docs/auto-ontology.md).
+[Auto Ontology](https://github.com/NVIDIA/auto-ontology) from NVIDIA proposes terms for the tables and columns of your databases, and your people certify them there. OntoDraft reads the certified ones, shows you what is new or changed, and adds what you choose. Texts that quote a value from your database, and terms tagged as personal data, wait until a person has looked at them. Each term keeps its address when it is renamed, and after a source is reset once you confirm the matches. A private file says which term each column means. If a term from your documents means the same as a certified one, you can merge the two after a preview, and take them apart again. See [Bring in terms from Auto Ontology](docs/auto-ontology.md).
 
 ### One Term, One Address
 
@@ -279,7 +279,7 @@ The graph tests need Apache AGE and are skipped without it. To run them, start `
 - [x] Permanent addresses for exported terms
 - [x] SKOS vocabularies and definitions
 - [x] Certified terms from Auto Ontology, with a column map
-- [ ] Merge terms from documents and databases
+- [x] Match and merge terms from documents and databases
 - [ ] SHACL violation visualization in graph editor
 - [ ] Dry-run replay of agent tasks against ontology changes
 - [ ] MCP server

@@ -63,6 +63,7 @@ class ParsedOntology:
     edges: list[tuple[str, str, str]] = field(default_factory=list)
     deprecated: dict[str, GraphNode] = field(default_factory=dict)
     left_out: list[LeftOut] = field(default_factory=list)
+    replaced: dict[str, str] = field(default_factory=dict)  # a deprecated term, and what replaced it
 
 
 @dataclass
@@ -221,6 +222,12 @@ def read_ontology(g: RdfGraph) -> ParsedOntology:
                 parsed.edges.append((str(ends[0]), edge_type, str(ends[1])))
                 used.add((subject, predicate, target))
 
+    for subject in deprecated:
+        target = g.value(subject, DCTERMS.isReplacedBy)
+        if str(subject) in parsed.deprecated and isinstance(target, URIRef):
+            parsed.replaced[str(subject)] = str(target)
+            used.add((subject, DCTERMS.isReplacedBy, target))
+
     _account_for_the_rest(g, parsed, report, used)
     parsed.left_out = report.items()
     return parsed
@@ -323,6 +330,7 @@ async def write_ontology(
     edges: Iterable[tuple[str, str, str]],
     left_out: list[LeftOut],
     deprecated: Iterable[GraphNode] = (),
+    replaced: dict[str, str] | None = None,
 ) -> ImportCounts:
     """Add parsed terms to the graph. Clashes with what is there join *left_out*.
 
@@ -336,9 +344,12 @@ async def write_ontology(
     for node in nodes:
         item = index.bound_at(node.uri)
         if item and node.uri not in index.nodes and (
-            node.node_type != "concept" or item.accepted_hash != text_hash(node.label, node.definition)
+            item.accepted_hash != text_hash(node.label, node.definition)
         ):
             clashes.add("Terms whose address belongs to a term from Auto Ontology", node.uri)
+            continue
+        if index.replaced_by(node.uri):
+            clashes.add("Terms that were merged into another term here", node.uri)
             continue
         gone = next((t for t in index.gone_from(node.uri) if t.uri == node.uri), None)
         if gone is not None and not is_same_term(gone, node.node_type, node.label):
@@ -352,6 +363,11 @@ async def write_ontology(
         else:
             clashes.add("Terms whose address belongs to another kind of term here", node.uri)
     for source, edge_type, target in edges:
+        source, target = (
+            kept.uri if (kept := index.replaced_by(uri)) else uri for uri in (source, target)
+        )
+        if source == target:
+            continue
         outcome = await GraphService.merge_edge(
             session, ontology_id, index, source, target, edge_type
         )
@@ -363,7 +379,10 @@ async def write_ontology(
         if node.uri in index.nodes:
             clashes.add("Deprecated terms that are in use here, and stay in use", node.uri)
         else:
-            record_deprecated(session, ontology_id, index.exported, node)
+            kept = (replaced or {}).get(node.uri)
+            record_deprecated(session, ontology_id, index.exported, node, kept)
+            if kept in index.nodes and not index.replaced_by(node.uri):
+                await GraphService.lead_to(session, ontology_id, index, node.uri, kept)
             counts.deprecated += 1
     counts.classes = created["class"]
     counts.properties = created["property"]

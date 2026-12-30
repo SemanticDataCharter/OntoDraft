@@ -62,7 +62,7 @@ async def _get_ontology_or_404(
 
 
 def _to_schema_node(n: ServiceGraphNode) -> GraphNode:
-    own_fields = ("edited", "synonyms", "definition")
+    own_fields = ("edited", "synonyms", "definition", "merged", "replaces")
     return GraphNode(
         id=n.uri,
         uri=n.uri,
@@ -202,6 +202,8 @@ async def update_class(
             synonyms=body.synonyms,
             definition=body.definition,
         )
+        if body.node_type:
+            node = await GraphService.set_type(session, ontology_id, decoded_uri, body.node_type)
     except KeyError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

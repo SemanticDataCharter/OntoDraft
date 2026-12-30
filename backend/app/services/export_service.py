@@ -11,9 +11,10 @@ import logging
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.matching import TermMerge
 from app.models.ontology import ExportedTerm, Ontology
 from app.services.exported_terms import add_deprecated, record_export
 from app.services.graph_service import GraphData, GraphService
@@ -82,7 +83,11 @@ async def export_for_download(session: AsyncSession, ontology: Ontology, fmt: st
     await GraphService.lock(session, ontology.id)
     graph_data = await GraphService.get_graph(session, ontology.id)
     g = _build_rdf(graph_data, ontology.namespace_uri)
-    gone = await record_export(session, ontology.id, as_namespace(ontology.namespace_uri), g)
+    replaced = {uri: node.uri for node in graph_data.nodes for uri in node.replaces}
+    gone = await record_export(session, ontology.id, as_namespace(ontology.namespace_uri), g, replaced)
+    await session.execute(
+        update(TermMerge).where(TermMerge.ontology_id == ontology.id).values(exported=True)
+    )
     if fmt == "json":
         return _export_json(graph_data, gone)
     add_deprecated(g, gone)
@@ -149,7 +154,7 @@ def _export_json(graph_data: GraphData, gone: dict[str, ExportedTerm] | None = N
                 "definition": term.definition,
                 "synonyms": term.synonyms or [],
                 "rdf_type": term.rdf_type,
-            }
+            } | ({"replaced_by": term.replaced_by} if term.replaced_by else {})
             for term in gone.values()
         ]
     return json.dumps(payload, indent=2, ensure_ascii=False)

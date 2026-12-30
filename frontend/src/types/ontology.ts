@@ -81,6 +81,7 @@ export interface ClassUpdate {
   description?: string;
   definition?: string;
   synonyms?: string[];
+  node_type?: GraphNode["node_type"];
 }
 
 export interface PropertyCreate {

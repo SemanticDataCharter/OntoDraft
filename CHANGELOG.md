@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Match your own terms with certified terms from Auto Ontology. OntoDraft finds pairs with the same name, and your language model can suggest pairs with the same meaning when you ask it to. For each pair you say whether they mean the same, are different, or are different but related. See [the guide](docs/auto-ontology.md#match-your-own-terms).
+- Two terms that mean the same can be merged, after a preview. The certified text stays, and so does the address you exported. The other address leads to the merged term, and exports list it as deprecated with `dcterms:isReplacedBy` if it was exported before.
+- A merge can be taken apart, also after an export.
+- A coverage list: which terms are in your documents and your databases, only in the databases, or only here, with the documents each was found in.
+- You can set the type of a term: class, property, or no type yet.
+- An import reads `dcterms:isReplacedBy` on deprecated terms.
+
+### Changed
+
+- A document never adds to a certified term unless you merged one of your own terms with it. This also holds once the certified term has a type.
+
 ## [4.3.0] - 2026-12-30
 
 ### Added

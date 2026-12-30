@@ -47,7 +47,53 @@ Open an ontology and choose **Auto Ontology** above the graph, then **Read**. Re
 - A table's term gets an address made from its name, such as `Invoice`.
 - A column's term stands beside it with an address made from both names, such as `InvoiceDueDate`, and is linked to it with `skos:related`. Its name stays "Due Date".
 
-Nothing joins a term you already have, not even one with the same name: the same word can mean one thing in a contract and another in a table. The list says when a name is already here. If you have terms from documents and from databases, look for such pairs yourself.
+Nothing joins a term you already have by itself, not even one with the same name: the same word can mean one thing in a contract and another in a table. The list says when a name is already here. To join such terms, see [Match your own terms](#match-your-own-terms).
+
+## Say what a term is
+
+An untyped term does not say whether it is a class or a property. To set it, turn on editing, select the term and choose its **Type**. OntoDraft suggests a class for a table and a property for a column. You decide, one term at a time.
+
+You can change the type later, also after an export. The address and the text stay. If the term has a relationship that the new type cannot have, such as a parent class for a property, OntoDraft names it, and you remove it first.
+
+## Match your own terms
+
+Terms from your documents and terms from your databases often mean the same thing. Choose **Match terms** above the graph to find such pairs and decide on each. A pair has one of your own terms, from a document, a file or your keyboard, and one certified term.
+
+**Same name** lists pairs whose names or synonyms are equal when capitals, spaces and hyphens do not count. For a column, the name of its table in front counts too: "Invoice due date" finds the column "Due Date" of "Invoice".
+
+**Same meaning** lists pairs that your language model suggests, with its reason. It compares only when you choose **Compare by meaning**, and the page says first which provider gets how many terms. It sends names, synonyms and descriptions. It does not send the names of tables and columns, or a certified term that is tagged as personal data or quotes a value from your database, even if you confirmed it. A suggestion goes away when one of the two texts changes.
+
+Choose one or more pairs, then answer:
+
+| Answer | What happens |
+|---|---|
+| Same meaning | A preview shows the merge. Nothing changes until you confirm it |
+| Different | The pair is not suggested again |
+| Different, but related | The same, and the two terms are linked |
+
+You can change an answer under **Answered**.
+
+### What a merge does
+
+The two terms become one:
+
+- The certified name and definition stay, and stay read-only. The name and synonyms of your own term become synonyms.
+- Your description is used if the certified term has none. If it has one, the preview shows yours as not kept.
+- Your relationships move along. One that would make no sense afterwards, such as a term being its own parent, is left out, and the preview names it.
+- The merged term is a class or a property if your own term was. Two terms with different types cannot be merged.
+- The address that you exported stays. If you exported both or neither, the certified term's address stays. The other address leads to the merged term: a document that names your old term adds to the merged one. If the other address was exported, later exports list it as deprecated and name the new one (`dcterms:isReplacedBy`).
+
+The column map follows the address.
+
+### Take a merge apart
+
+Choose **Take apart** under **Answered**. Both terms come back with their own text and relationships. What you changed since the merge stays with the certified term.
+
+This also works after an export. The address that stayed then keeps the certified text, because others may use it. If that was the address of your own term, your own term gets a new one.
+
+### Coverage
+
+**Coverage** lists every term once: in both, only in the databases, or only here, with the documents a term was found in. OntoDraft records these documents from version 4.4.0 on. For documents read before that, it compares names, so some can be missing.
 
 ## Editing
 

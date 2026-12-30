@@ -117,7 +117,7 @@ async def import_rdf(
     index = await GraphService.load_index(session, ontology_id)
     counts = await write_ontology(
         session, ontology_id, index, parsed.nodes.values(), parsed.edges, parsed.left_out,
-        parsed.deprecated.values(),
+        parsed.deprecated.values(), parsed.replaced,
     )
     ontology.status = OntologyStatus.READY  # type: ignore[assignment]
     await session.commit()

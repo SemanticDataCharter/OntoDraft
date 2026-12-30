@@ -78,6 +78,7 @@ class ClassUpdate(BaseModel):
     description: str | None = None
     definition: str | None = None
     synonyms: list[str] | None = None
+    node_type: Literal["class", "property", "concept"] | None = None
 
 
 class PropertyCreate(BaseModel):
