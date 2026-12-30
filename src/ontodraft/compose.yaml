@@ -1,0 +1,67 @@
+# Started by `ontodraft up`. The command fills in the ONTODRAFT_ variables.
+# Only the web page is reachable, and only from this machine: OntoDraft has no sign-in.
+name: ontodraft-app
+
+services:
+  postgres:
+    image: apache/age:release_PG16_1.5.0
+    platform: linux/amd64  # the only one Apache AGE publishes for this version
+    environment:
+      POSTGRES_USER: ontodraft
+      POSTGRES_PASSWORD: ontodraft
+      POSTGRES_DB: ontodraft
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ontodraft -d ontodraft"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  server:
+    image: &image ${ONTODRAFT_IMAGE}
+    ports:
+      - "127.0.0.1:${ONTODRAFT_PORT}:8000"
+    env_file: &settings
+      - ${ONTODRAFT_SETTINGS}
+    environment: &environment
+      DATABASE_URL: postgresql+asyncpg://ontodraft:ontodraft@postgres:5432/ontodraft
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: ""
+      ONTODRAFT_AUTO_CREATE_TABLES: "true"
+    depends_on: &needs
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes: &uploads
+      - uploads:/srv/ontodraft/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+
+  worker:
+    image: *image
+    command: celery -A app.tasks worker --loglevel=info -Q ontodraft --concurrency=2
+    env_file: *settings
+    environment: *environment
+    depends_on: *needs
+    volumes: *uploads
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  uploads:

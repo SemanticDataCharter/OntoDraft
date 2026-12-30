@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in OntoDraft does not work
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. **Leave out API keys and confidential text from your documents.**
+  - type: input
+    id: version
+    attributes:
+      label: OntoDraft version
+      description: Shown at the bottom of the sidebar, or by `ontodraft --version`
+      placeholder: "4.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options:
+        - The ontodraft command (pip)
+        - Docker Compose from a clone
+        - Without Docker
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the problem?
+      options:
+        - Starting or installing
+        - Drafting from documents
+        - Graph editor
+        - Importing an ontology
+        - Exporting an ontology
+        - Versions and comparison
+        - Validation
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Language model provider and model
+      description: Only for a problem with drafting
+      placeholder: "openai, gpt-4o"
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Import ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: From `ontodraft logs` or `docker compose logs`. Read them first and remove anything private.
+      render: text

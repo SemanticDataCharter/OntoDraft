@@ -163,7 +163,7 @@ async def validate_ontology(
 
 def _parse_report_graph(report_graph, result: ValidationResult) -> None:
     """Extract structured violations from the pyshacl report graph."""
-    from rdflib import SH, Literal, URIRef  # type: ignore[attr-defined]
+    from rdflib import URIRef  # type: ignore[attr-defined]
     from rdflib.namespace import RDF
 
     SH_NS = "http://www.w3.org/ns/shacl#"

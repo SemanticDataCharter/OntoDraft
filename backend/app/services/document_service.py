@@ -7,7 +7,6 @@ and splitting into overlapping chunks suitable for LLM context windows.
 from __future__ import annotations
 
 import logging
-import os
 import uuid
 from pathlib import Path
 
@@ -25,7 +24,7 @@ def parse_document(file_path: str, content_type: str) -> str:
     """Extract plain text from a document file.
 
     Supports:
-      - application/pdf            (via PyPDF2)
+      - application/pdf            (via pypdf)
       - application/vnd.openxmlformats-officedocument.wordprocessingml.document (via python-docx)
       - text/plain, text/markdown  (read directly)
 
@@ -74,8 +73,8 @@ def parse_document(file_path: str, content_type: str) -> str:
 
 
 def _parse_pdf(path: Path) -> str:
-    """Extract text from a PDF using PyPDF2."""
-    from PyPDF2 import PdfReader
+    """Extract text from a PDF using pypdf."""
+    from pypdf import PdfReader
 
     reader = PdfReader(str(path))
     pages: list[str] = []

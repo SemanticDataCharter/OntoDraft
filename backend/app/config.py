@@ -109,6 +109,13 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "./uploads"
     MAX_FILE_SIZE_MB: int = 50
 
+    # -- Web page --
+    # The built frontend, served from the same address as the API. Empty in
+    # development, where Vite serves it.
+    UI_DIR: str = Field(
+        default="", validation_alias=AliasChoices("ONTODRAFT_UI_DIR", "UI_DIR")
+    )
+
     # Internal constant -- not a settings field.
     _ASYNCPG_RE: ClassVar[re.Pattern[str]] = re.compile(
         r"postgresql\+asyncpg://", re.IGNORECASE
