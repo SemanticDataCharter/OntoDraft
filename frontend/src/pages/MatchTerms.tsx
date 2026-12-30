@@ -65,7 +65,7 @@ export default function MatchTerms() {
           className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="mr-1.5 h-4 w-4" />
-          {ontology?.name ?? "Back to the ontology"}
+          Back to the graph{ontology && ` of ${ontology.name}`}
         </Link>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Match terms</h1>
         <p className="mt-1 text-sm text-muted-foreground">
