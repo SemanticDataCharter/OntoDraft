@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.export_service import export_ontology
 from app.services.graph_service import GraphEdge, GraphNode, GraphService
+from app.services.term_matching import follow_graph
 
 if TYPE_CHECKING:
     from app.models.ontology import Ontology, OntologyVersion
@@ -297,6 +298,7 @@ async def rollback_version(
             session, ontology_id, index,
             edge.source_uri, edge.target_uri, edge.edge_type, edge.label or None,
         )
+    await follow_graph(session, ontology_id)
 
     logger.info(
         "Rolled back ontology %s to version %s (v%d)",

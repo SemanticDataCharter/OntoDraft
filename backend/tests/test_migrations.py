@@ -109,3 +109,35 @@ async def test_ontologies_from_4_2_0_are_kept(empty):
     async with engine.begin() as conn:
         assert (await conn.scalar(text("SELECT count(*) FROM exported_terms"))) == 1
         assert (await conn.scalar(text("SELECT count(*) FROM auto_ontology_items"))) == 0
+
+
+async def test_ontologies_from_4_3_0_are_kept(empty):
+    url, engine = empty
+    config = alembic_config()
+
+    def to(revision, connection):
+        config.attributes["connection"] = connection
+        command.upgrade(config, revision)
+
+    async with engine.begin() as conn:
+        await conn.run_sync(lambda c: to("0003", c))
+        await conn.execute(text("INSERT INTO users (email, display_name) VALUES ('a@b.test', 'A')"))
+        await conn.execute(text(
+            "INSERT INTO ontologies (user_id, name, namespace_uri) SELECT id, 'Old', 'https://o.test/#' FROM users"
+        ))
+        await conn.execute(text(
+            "INSERT INTO exported_terms (ontology_id, uri, rdf_type) SELECT id, 'https://o.test/#A', 'owl:Class' FROM ontologies"
+        ))
+        await conn.execute(text(
+            "INSERT INTO auto_ontology_items (ontology_id, kind, source_id, uri) "
+            "SELECT id, 'term', '1', 'https://o.test/#B' FROM ontologies"
+        ))
+    await upgrade_database(url)
+    async with engine.begin() as conn:
+        assert (await conn.execute(text("SELECT uri, replaced_by FROM exported_terms"))).all() == [
+            ("https://o.test/#A", None)
+        ]
+        assert (await conn.execute(text("SELECT uri, exported_before FROM auto_ontology_items"))).all() == [
+            ("https://o.test/#B", False)
+        ]
+        assert (await conn.scalar(text("SELECT count(*) FROM term_merges"))) == 0

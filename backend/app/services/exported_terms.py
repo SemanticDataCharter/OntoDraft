@@ -62,7 +62,8 @@ def keep_text(exported: ExportedTerm, node: GraphNode) -> None:
 
 
 def record_deprecated(
-    session: AsyncSession, ontology_id: UUID, exported: dict[str, ExportedTerm], node: GraphNode
+    session: AsyncSession, ontology_id: UUID, exported: dict[str, ExportedTerm], node: GraphNode,
+    replaced_by: str | None = None,
 ) -> None:
     """Remember a term that an imported file calls deprecated."""
     row = exported.get(node.uri)
@@ -74,12 +75,16 @@ def record_deprecated(
         )
         session.add(row)
     keep_text(row, node)
+    row.replaced_by = replaced_by or row.replaced_by
 
 
 async def record_export(
-    session: AsyncSession, ontology_id: UUID, namespace: str, g: Graph
+    session: AsyncSession, ontology_id: UUID, namespace: str, g: Graph,
+    replaced: dict[str, str] | None = None,
 ) -> dict[str, ExportedTerm]:
     """Record the terms in *g*, an export, and return those that are gone from it.
+
+    *replaced* says which term an address leads to since a merge.
 
     Reading the export itself also covers terms that are not in the graph, such
     as the property made from a named relationship.
@@ -108,6 +113,9 @@ async def record_export(
             row.description = str(g.value(subject, RDFS.comment) or "")
             row.definition = str(g.value(subject, SKOS.definition) or "")
             row.synonyms = sorted(str(name) for name in g.objects(subject, SKOS.altLabel))
+    for uri, kept in (replaced or {}).items():
+        if uri in exported:
+            exported[uri].replaced_by = kept
     await session.flush()
     return {uri: row for uri, row in exported.items() if uri not in present}
 
@@ -115,13 +123,16 @@ async def record_export(
 def add_deprecated(g: Graph, gone: dict[str, ExportedTerm]) -> None:
     """Add the terms that are gone, marked as deprecated."""
     from rdflib import Literal, URIRef
-    from rdflib.namespace import OWL, RDF, RDFS, SKOS
+    from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, SKOS
 
     for uri, row in gone.items():
         subject = URIRef(uri)
         prefix, name = row.rdf_type.split(":")
         g.add((subject, RDF.type, {"owl": OWL, "skos": SKOS}[prefix][name]))
         g.add((subject, OWL.deprecated, Literal(True)))
+        if row.replaced_by:
+            g.bind("dcterms", DCTERMS)
+            g.add((subject, DCTERMS.isReplacedBy, URIRef(row.replaced_by)))
         label = SKOS.prefLabel if row.rdf_type == "skos:Concept" else RDFS.label
         texts = [(label, row.label), (RDFS.comment, row.description), (SKOS.definition, row.definition)]
         texts += [(SKOS.altLabel, name) for name in clean_synonyms(row.synonyms)]

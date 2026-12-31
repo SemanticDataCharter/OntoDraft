@@ -138,6 +138,7 @@ async def _process_ontology_async(ontology_id: str) -> dict:
     from app.services.graph_service import GraphService
     from app.services.llm_service import LLMClient
     from app.services.ontology_service import create_version
+    from app.services.term_matching import record_documents
     from app.services.validation_service import validate_ontology
 
     oid = UUID(ontology_id)
@@ -192,6 +193,7 @@ async def _process_ontology_async(ontology_id: str) -> dict:
                 for d in documents
             ]
 
+            found: list[tuple[UUID, str, dict]] = []  # document, kind, what the model took from it
             all_entities: list[dict] = []
             all_properties: list[dict] = []
             read_documents: list[UUID] = []
@@ -273,6 +275,8 @@ async def _process_ontology_async(ontology_id: str) -> dict:
 
                     all_entities.extend(doc_entities)
                     all_properties.extend(doc_properties)
+                    found.extend((doc_info["id"], "class", e) for e in doc_entities)
+                    found.extend((doc_info["id"], "property", p) for p in doc_properties)
 
                     # The document counts as processed once its terms are in
                     # the graph, so a later failure can be tried again.
@@ -350,6 +354,7 @@ async def _process_ontology_async(ontology_id: str) -> dict:
             built = await GraphService.build_from_llm_output(
                 session, oid, assembled, ont_namespace_uri,
             )
+            await record_documents(session, oid, ont_namespace_uri, found, built.addresses)
             for document_id in read_documents:
                 document = await session.get(Document, document_id)
                 if document:

@@ -29,6 +29,7 @@ from app.services.auto_ontology import (
     text_hash,
 )
 from app.services.graph_service import GraphNode, GraphService, TermIndex
+from app.services.source_terms import restore_merged
 from app.utils.addresses import (
     address_from_label,
     as_namespace,
@@ -455,6 +456,7 @@ async def add(session: AsyncSession, ontology: Ontology, ids: Iterable[UUID]) ->
             properties={"definition": item.definition}
             | ({"synonyms": item.synonyms} if item.synonyms else {}),
         )
+        await restore_merged(session, ontology.id, node, view.index.nodes)
         if await GraphService.merge_node(session, ontology.id, view.index, node) != "created":
             raise ImportRefused(f"The address {item.uri} is in use.")
         if parent:
@@ -633,7 +635,10 @@ async def import_registry(session: AsyncSession, ontology: Ontology, content: by
                 result.left_out.append(f"{uri}: the term or the address is already in use here")
             continue
         if (node and node.node_type != "concept") or (not node and view.index.at(uri)):
-            result.left_out.append(f"{uri}: another term here has this address")
+            typed = " with a type. If it is the same term, set it to no type yet and try again"
+            result.left_out.append(
+                f"{uri}: another term here has this address" + (typed if node else "")
+            )
             continue
         if item is None:
             item = AutoOntologyItem(
@@ -642,7 +647,7 @@ async def import_registry(session: AsyncSession, ontology: Ontology, content: by
                 tables=_registry_tables(entry), columns=[], blocked=[], holds=[], detached=False,
             )
             session.add(item)
-        item.uri = uri
+        item.uri, item.exported_before = uri, bool(entry.get("exported_at"))
         if node:  # Its vocabulary was imported as a file before.
             item.added_at, item.accepted_hash = _now(), text_hash(node.label, node.definition)
         elif not entry.get("included"):

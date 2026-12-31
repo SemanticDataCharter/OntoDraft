@@ -234,6 +234,8 @@ class ExportedTerm(Base):
     description: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
     definition: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
     synonyms: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # The term it was merged into. Exports say so once it is gone.
+    replaced_by: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     def __repr__(self) -> str:
         return f"<ExportedTerm ontology_id={self.ontology_id!r} uri={self.uri!r}>"

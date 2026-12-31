@@ -21,6 +21,16 @@ Your ontology does not become a data model. It supplies the terms a model links 
 6. Leave **Public** off to keep it private.
 7. Check the abbreviation, namespace, description and organization before you click **Upload Ontology**. You cannot edit them afterwards. The organization is the one that owns or maintains the ontology, not the publisher of the documents you drafted it from.
 
+### From a terminal
+
+Instead of steps 2 to 7, you can upload the file with [sdcmodeler](https://github.com/Axius-SDC/sdcmodeler) 4.15.0 or later. It needs an API key from SDCStudio.
+
+```bash
+sdcmodeler ontology upload pumps.ttl --abbrev pumps --namespace https://yourdomain/pumps# --project PROJECT_ID
+```
+
+It says what will be sent and which project's team will be able to read the ontology, and then asks. Leave out `--project` to see your projects and their ids. An ontology uploaded this way is always private. It also refuses OntoDraft's column map, which is private and must stay on your machine.
+
 ## Build after you upload
 
 When SDCStudio builds a whole model, from an upload or through an AI assistant, it looks for a link for each new component, so upload and attach the ontology **before** you build. A component you reuse from the catalog keeps the links it was published with.
@@ -53,7 +63,7 @@ If you publish in a public project and a component links to a term found only in
 
 ## Changing the ontology later
 
-Use **Replace file** on the ontology's page. Every project it is attached to uses the new version at once. Components already published keep the links they have, so an address must never get a new meaning. OntoDraft 4.2.0 and later see to that: a term you delete after an export stays in the file, marked as deprecated, and its address is not given to another term.
+Use **Replace file** on the ontology's page, or `sdcmodeler ontology replace`, which first saves a copy of the present file. Every project it is attached to uses the new version at once. Components already published keep the links they have, so an address must never get a new meaning. OntoDraft 4.2.0 and later see to that: a term you delete after an export stays in the file, marked as deprecated, and its address is not given to another term.
 
 SDCStudio does not read that mark yet, so **Suggest links** can still offer a deprecated term. Check that a term is still in your ontology before you keep a link to it.
 

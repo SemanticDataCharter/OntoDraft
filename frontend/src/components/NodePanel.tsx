@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Save, Trash2, Plus, ChevronRight, Network } from "lucide-react";
 import { toast } from "sonner";
+import { TYPE_NAMES } from "@/lib/matching";
 
 interface NodePanelProps {
   node: GraphNode | null;
@@ -91,7 +92,9 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
       setEditDefinition(node.definition || "");
       setEditSynonyms((node.synonyms ?? []).join("\n"));
     }
-  }, [node]);
+    // Not for every new copy of the node: setting its type keeps what is being typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [node?.uri, node?.label, node?.description, node?.definition, node?.synonyms?.join("\n")]);
 
   // Compute connected edges
   const connectedEdges = useMemo(() => {
@@ -126,6 +129,16 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
       toast.success("Node updated");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to update node");
+    }
+  };
+
+  const handleSetType = async (node_type: "class" | "property" | "concept") => {
+    if (!node || node.node_type === node_type) return;
+    try {
+      await updateClass.mutateAsync({ uri: node.uri, payload: { node_type } });
+      toast.success(`Type: ${TYPE_NAMES[node_type]}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to set the type");
     }
   };
 
@@ -210,6 +223,34 @@ export default function NodePanel({ node, ontologyId, editMode, edges }: NodePan
                 {node.node_type === "concept" ? "untyped term" : node.node_type}
               </Badge>
             </div>
+
+            {/* Type */}
+            {editMode && node.node_type !== "individual" && (
+              <div>
+                <Label>Type</Label>
+                <div className="mt-1 flex flex-wrap gap-2" role="group" aria-label="Type">
+                  {(["class", "property", "concept"] as const).map((type) => (
+                    <Button
+                      key={type}
+                      size="sm"
+                      variant={node.node_type === type ? "default" : "outline"}
+                      aria-pressed={node.node_type === type}
+                      disabled={updateClass.isPending}
+                      onClick={() => void handleSetType(type)}
+                    >
+                      {TYPE_NAMES[type]}
+                    </Button>
+                  ))}
+                </div>
+                {node.node_type === "concept" && node.from_auto_ontology && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {node.from_auto_ontology.kind === "term"
+                      ? "Suggested: Class, because it stands for a table."
+                      : "Suggested: Property, because it stands for a column."}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* URI */}
             <div>

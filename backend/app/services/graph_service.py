@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -21,7 +22,7 @@ from app.models.auto_ontology import AutoOntologyItem
 from app.models.ontology import ExportedTerm
 from app.services.exported_terms import is_same_term, keep_text, load_exported
 from app.services.auto_ontology import text_hash
-from app.services.source_terms import load_bound, refuse_change
+from app.services.source_terms import load_bound, refuse_change, restore_merged
 from app.utils.addresses import (
     address_from_label,
     alternatives,
@@ -137,6 +138,20 @@ class GraphNode:
         """A formal definition (``skos:definition``), beside the description."""
         return str(self.properties.get("definition") or "")
 
+    @property
+    def merged(self) -> list[str]:
+        """The addresses of our own terms that a person merged into this one.
+
+        One of them can be its address now. A document that names one of them
+        means this term.
+        """
+        return clean_synonyms(self.properties.get("merged"))
+
+    @property
+    def replaces(self) -> list[str]:
+        """The addresses that led to a term before a merge, and lead here now."""
+        return clean_synonyms(self.properties.get("replaces"))
+
 
 def named_node(uri: str, label: str, synonyms: Any = None, **fields: Any) -> GraphNode:
     """A term from a language model: abbreviations go from its label to its synonyms."""
@@ -175,15 +190,22 @@ class TermIndex:
         self._at: dict[str, list[GraphNode]] = {}
         self._gone: dict[str, list[ExportedTerm]] = {}
         self._bound = {same_address(uri): item for uri, item in self.bound.items()}
+        self._merged: dict[str, GraphNode] = {}
+        self._replaces: dict[str, GraphNode] = {}
         for node in self.nodes.values():
-            self._at.setdefault(same_address(node.uri), []).append(node)
+            self._remember(node)
         for uri, term in self.exported.items():
             if uri not in self.nodes:
                 self._gone.setdefault(same_address(uri), []).append(term)
 
+    def _remember(self, node: GraphNode) -> None:
+        self._at.setdefault(same_address(node.uri), []).append(node)
+        self._merged.update((same_address(uri), node) for uri in node.merged)
+        self._replaces.update((same_address(uri), node) for uri in node.replaces)
+
     def add(self, node: GraphNode) -> None:
         self.nodes[node.uri] = node
-        self._at.setdefault(same_address(node.uri), []).append(node)
+        self._remember(node)
 
     def at(self, uri: str) -> list[GraphNode]:
         """The terms at an address in any capitals, the exact one first."""
@@ -202,10 +224,49 @@ class TermIndex:
         """The Auto Ontology term that has this address, in the graph or not."""
         return self._bound.get(same_address(uri))
 
+    def lead(self, uri: str, node: GraphNode) -> None:
+        self._merged[same_address(uri)] = self._replaces[same_address(uri)] = node
+
+    def is_certified(self, uri: str) -> bool:
+        """Whether the text at this address is Auto Ontology's."""
+        item = self.bound_at(uri)
+        return item is not None and not item.detached
+
+    def replaced_by(self, uri: str) -> GraphNode | None:
+        """The term that this address leads to since a merge. None if a term is there."""
+        return None if self.at(uri) else self._replaces.get(same_address(uri))
+
+    def closes_circle(self, edge: tuple[str, str, str]) -> bool:
+        """Whether a relationship would make a merged term its own neighbor or ancestor.
+
+        A document or file from before the merge can hold one that the merge left out.
+        """
+        source, kind, target = edge
+        if not any(self.nodes[uri].merged for uri in (source, target)):
+            return False
+        return source == target or kind == "SUBCLASS_OF" and leads_up(self.edges, target, source)
+
+    def landing(self, uri: str, node_type: str) -> str | None:
+        """The term of ours that a document means with this address, if there is one.
+
+        A certified term is never it, whatever its type, unless a person merged
+        a term of ours into it: nothing joins a certified term by itself.
+        """
+        merged = self._merged.get(same_address(uri))
+        if merged and merged.node_type == node_type and (not self.at(uri) or merged in self.at(uri)):
+            return merged.uri
+        for node in self.at(uri):
+            if node.node_type == node_type and not self.is_certified(node.uri):
+                return node.uri
+        return None
+
     def free_address(self, uri: str, node_type: str) -> str:
         """The first address that no term has or had. It never joins one that is there."""
         for candidate in alternatives(uri, node_type):
-            if not self.at(candidate) and not self.gone_from(candidate) and not self.bound_at(candidate):
+            if not (
+                self.at(candidate) or self.gone_from(candidate)
+                or self.bound_at(candidate) or self.replaced_by(candidate)
+            ):
                 return candidate
         raise AssertionError("unreachable")
 
@@ -218,11 +279,10 @@ class TermIndex:
         address is the same term, so asking again gives the same answer.
         """
         for candidate in alternatives(uri, node_type):
+            if there := self.landing(candidate, node_type):
+                return there
             present = self.at(candidate)
-            for node in present:
-                if node.node_type == node_type:
-                    return node.uri
-            if not present and self.bound_at(candidate):
+            if not present and (self.bound_at(candidate) or self.replaced_by(candidate)):
                 continue
             gone = self.gone_from(candidate)
             for term in gone:
@@ -241,6 +301,43 @@ class BuildResult:
     already_there: int = 0
     relationships: int = 0
     skipped: list[str] = field(default_factory=list)
+    # The address each term got, by its kind and the address the model gave it.
+    addresses: dict[tuple[str, str], str] = field(default_factory=dict)
+
+
+_TYPE_NAMES = {"class": "class", "property": "property", "concept": "term without a type"}
+_NEEDED_TYPES = {
+    "SUBCLASS_OF": ("class", "class"),
+    "EQUIVALENT_TO": ("class", "class"),
+    "DISJOINT_WITH": ("class", "class"),
+    "BROADER": ("concept", "concept"),
+    "DOMAIN": ("property", "class"),
+    "RANGE": ("property", "class"),
+    "HAS_PROPERTY": ("class", "property"),
+}
+
+
+def leads_up(edges: Iterable[tuple[str, str, str]], start: str, end: str) -> bool:
+    """Whether *end* is *start* or a class above it."""
+    above: dict[str, list[str]] = {}
+    for source, kind, target in edges:
+        if kind == "SUBCLASS_OF":
+            above.setdefault(source, []).append(target)
+    seen, todo = set(), [start]
+    while todo:
+        uri = todo.pop()
+        if uri == end:
+            return True
+        if uri not in seen:
+            seen.add(uri)
+            todo += above.get(uri, [])
+    return False
+
+
+def edge_fits(edge: GraphEdge, types: dict[str, str]) -> bool:
+    """Whether a relationship means something between terms of these types."""
+    needed = _NEEDED_TYPES.get(edge.edge_type)
+    return needed is None or needed == (types.get(edge.source_uri), types.get(edge.target_uri))
 
 
 # ---------------------------------------------------------------------------
@@ -369,8 +466,14 @@ class GraphService:
         session: AsyncSession,
         ontology_id: UUID,
     ) -> list[str]:
-        """Return all :Class node URIs in the graph."""
+        """Return the addresses of the classes, for a language model to use again.
+
+        An address made from a certified name is never among them. For a class
+        that a person merged with a certified term, its own address is, and it
+        leads to the merged term.
+        """
         name = cls.graph_name(ontology_id)
+        bound = await load_bound(session, ontology_id)
         rows = await execute_age_query(
             session,
             name,
@@ -379,9 +482,12 @@ class GraphService:
         )
         uris = []
         for row in rows:
-            uri = _vertex_props(row[0]).get("uri", "")
-            if uri:
-                uris.append(uri)
+            node = _to_node(row[0])
+            item = bound.get(node.uri)
+            if item is not None and not item.detached:
+                uris.extend(node.merged)
+            elif node.uri:
+                uris.append(node.uri)
         return uris
 
     # ------------------------------------------------------------------
@@ -418,11 +524,16 @@ class GraphService:
             )
         if item := index.bound_at(node.uri):
             # Only the term itself may come back, with the text it had: after an undo.
-            if node.node_type != "concept" or item.accepted_hash != text_hash(node.label, node.definition):
+            if item.accepted_hash != text_hash(node.label, node.definition):
                 raise ReservedAddressError(
                     f"{item.uri} belongs to a term from Auto Ontology. Choose another address"
                 )
             node.uri = item.uri
+            await restore_merged(session, ontology_id, node, index.nodes)
+        elif kept := index.replaced_by(node.uri):
+            raise ReservedAddressError(
+                f"{node.uri} was merged into the term '{kept.label}'. Choose another address"
+            )
         elif gone := index.gone_from(node.uri):
             same = next((t for t in gone if is_same_term(t, node.node_type, node.label)), None)
             if same is None:
@@ -578,8 +689,9 @@ class GraphService:
 
         Returns:
             ``"created"``, ``"present"``, ``"missing"`` when one of the two
-            terms is not in the ontology, or ``"conflict"`` when a property
-            that holds a datatype is given a class as its range.
+            terms is not in the ontology, ``"conflict"`` when a property
+            that holds a datatype is given a class as its range, or ``"circle"``
+            when a merged term would lead to itself.
         """
         edge = (source_uri, _sanitize_rel_type(rel_type), target_uri)
         if edge in index.edges:
@@ -588,6 +700,8 @@ class GraphService:
             return "missing"
         if edge[1] == "RANGE" and "range_datatype" in index.nodes[source_uri].properties:
             return "conflict"
+        if index.closes_circle(edge):
+            return "circle"
         await cls._create_edge(
             session, ontology_id, source_uri, target_uri, edge[1], label
         )
@@ -675,6 +789,90 @@ class GraphService:
         )
         present.label = values.pop("label")
         present.properties.update(values)
+
+    @classmethod
+    async def lead_to(
+        cls, session: AsyncSession, ontology_id: UUID, index: TermIndex, uri: str, kept_uri: str
+    ) -> None:
+        """Remember that *uri*, where no term is, was merged into the term at *kept_uri*."""
+        kept = index.nodes[kept_uri]
+        kept.properties["merged"] = [*kept.merged, uri]
+        kept.properties["replaces"] = [*kept.replaces, uri]
+        await execute_age_query(
+            session, cls.graph_name(ontology_id),
+            "MATCH (n {uri: $uri}) SET n.merged = $merged, n.replaces = $replaces",
+            params={
+                "uri": kept_uri,
+                "merged": kept.properties["merged"], "replaces": kept.properties["replaces"],
+            },
+        )
+        index.lead(uri, kept)
+
+    @classmethod
+    async def replace_nodes(
+        cls,
+        session: AsyncSession,
+        ontology_id: UUID,
+        before: Iterable[str],
+        nodes: Iterable[GraphNode],
+        edges: Iterable[GraphEdge],
+    ) -> None:
+        """Put *nodes* with *edges* in the place of the terms at *before*.
+
+        The type of a term is the label of its vertex, which AGE cannot change,
+        so the term is made again. *edges* are all the relationships it has.
+        """
+        for uri in before:
+            await execute_age_query(
+                session, cls.graph_name(ontology_id),
+                "MATCH (n {uri: $uri}) DETACH DELETE n", params={"uri": uri},
+            )
+        for node in nodes:
+            await cls._create_node(session, ontology_id, node)
+        for edge in edges:
+            await cls._create_edge(
+                session, ontology_id, edge.source_uri, edge.target_uri, edge.edge_type, edge.label
+            )
+
+    @classmethod
+    async def set_type(
+        cls, session: AsyncSession, ontology_id: UUID, uri: str, node_type: str
+    ) -> GraphNode:
+        """Say what kind of term this is. Its address and text stay.
+
+        Raises:
+            KeyError: If no term has this address.
+            ValueError: If the term has relationships that the new type cannot have.
+        """
+        await cls.lock(session, ontology_id)
+        graph = await cls.get_graph(session, ontology_id)
+        nodes = {n.uri: n for n in graph.nodes}
+        node = nodes[uri]
+        if node.node_type == node_type:
+            return node
+        if "individual" in (node.node_type, node_type):
+            raise ValueError("An individual has no other type")
+        types = {n.uri: n.node_type for n in graph.nodes}
+        edges = [e for e in graph.edges if uri in (e.source_uri, e.target_uri)]
+        wrong = [
+            e for e in edges
+            if edge_fits(e, types) and not edge_fits(e, types | {uri: node_type})
+        ]
+        if wrong:
+            others = {nodes[e.target_uri if e.source_uri == uri else e.source_uri].label for e in wrong}
+            raise ValueError(
+                f"A {_TYPE_NAMES[node_type]} cannot have the relationships this term has with "
+                f"{', '.join(sorted(others))}. Remove them first"
+            )
+        node.node_type = node_type
+        for name in ("property_type", "range_datatype"):
+            node.properties.pop(name, None)
+        if node_type == "property":
+            item = (await load_bound(session, ontology_id)).get(uri)
+            if item is not None and item.kind == "column":
+                node.properties["property_type"] = "datatype"  # A column holds a value.
+        await cls.replace_nodes(session, ontology_id, [uri], [node], edges)
+        return node
 
     @classmethod
     async def delete_term(cls, session: AsyncSession, ontology_id: UUID, uri: str) -> None:
@@ -816,12 +1014,18 @@ class GraphService:
             for kind in kinds:
                 if (kind, same_address(asked)) in given:
                     return given[kind, same_address(asked)]
-                for node in index.at(asked):
-                    if node.node_type == kind:
-                        return node.uri
+                if there := index.landing(asked, kind):
+                    return there
+            if any(index.is_certified(node.uri) for node in index.at(asked)):
+                result.skipped.append(
+                    f"a relationship with {asked}: only a person can join it to a certified term"
+                )
+                return ""
             return asked
 
         async def add_edge(source: str, target: str, rel_type: str) -> None:
+            if not source or not target:
+                return
             outcome = await cls.merge_edge(
                 session, ontology_id, index, source, target, rel_type
             )
@@ -832,6 +1036,10 @@ class GraphService:
             elif outcome == "conflict":
                 result.skipped.append(
                     f"range {target} of {source}: the property holds a datatype"
+                )
+            elif outcome == "circle":
+                result.skipped.append(
+                    f"relationship {source} {rel_type} {target}: since a merge it leads to itself"
                 )
             elif outcome == "created":
                 result.relationships += 1
@@ -901,4 +1109,5 @@ class GraphService:
             result.relationships,
             len(result.skipped),
         )
+        result.addresses = given
         return result
